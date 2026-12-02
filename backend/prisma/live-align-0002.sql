@@ -1,0 +1,31 @@
+-- ============================================================================
+-- LIVE D1 ONE-OFF ALIGNMENT (manual — NOT tracked by any migration runner)
+-- ============================================================================
+-- Situation (verified 2026-12-02 from git history):
+--   Live D1 was built from the deleted `0001_initial.sql` (commit 745a9ee),
+--   which had `Product.stock INTEGER NOT NULL DEFAULT 0`,
+--   `Product.sku TEXT NOT NULL`, and
+--   `CREATE UNIQUE INDEX "Product_sku_key"`.
+--   Current schema.prisma has NO stock column and `sku String?` (nullable,
+--   non-unique). Code (`adminService.createProduct`) inserts `sku: ''` for
+--   every product, so the stale UNIQUE index breaks creating a 2nd product.
+--
+-- Run ONLY after snapshotting live D1 and confirming it matches 0001_initial:
+--   npx wrangler d1 execute twinkle-hearts-db --remote \
+--     --command "SELECT name, sql FROM sqlite_master WHERE type='table'"
+--   npx wrangler d1 export twinkle-hearts-db --remote --output=d1-backup.sql
+--
+-- Then apply this file (single batch, copy-paste or --file):
+--   npx wrangler d1 execute twinkle-hearts-db --remote --file=backend/prisma/live-align-0002.sql
+--
+-- After success, verify:
+--   PRAGMA index_list("Product");   -- Product_sku_key must be GONE
+--   PRAGMA table_info("Product");   -- stock column must be GONE
+--
+-- Deliberately NOT changed: `sku` stays TEXT NOT NULL on live. SQLite cannot
+-- ALTER nullability without a table rebuild, and every code path sends '' —
+-- so NOT NULL is harmless. A future rebuild can relax it if needed.
+-- ============================================================================
+
+DROP INDEX IF EXISTS "Product_sku_key";
+ALTER TABLE "Product" DROP COLUMN "stock";
