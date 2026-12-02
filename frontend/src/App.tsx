@@ -1,10 +1,11 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { ErrorBoundary } from './components/UI/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute';
 import Layout from './components/Layout/Layout';
+import { isAdminHost, getAdminUrl } from './utils/hostMode';
 import HomePage from './pages/Home/HomePage';
 import ShopPage from './pages/Shop/ShopPage';
 import RangoliPage from './pages/Rangoli/RangoliPage';
@@ -26,13 +27,40 @@ const AdminProductsPage = lazy(() => import('./pages/Admin/ProductsPage'));
 const AdminUsersPage = lazy(() => import('./pages/Admin/UsersPage'));
 import { useCartStore } from './store/cartStore';
 
-function AppRoutes() {
-  const syncCart = useCartStore((state) => state.syncCart);
-
+function ExternalRedirect({ to }: { to: string }) {
   useEffect(() => {
-    syncCart();
-  }, [syncCart]);
+    window.location.replace(to);
+  }, [to]);
 
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-twinkle-canvas">
+      <a
+        data-testid="external-redirect"
+        href={to}
+        className="btn-primary px-6 py-3 rounded-xl font-medium"
+      >
+        Continue
+      </a>
+    </div>
+  );
+}
+
+function AdminOutboundRedirect() {
+  const location = useLocation();
+  return (
+    <ExternalRedirect
+      to={`${getAdminUrl()}${location.pathname}${location.search}`}
+    />
+  );
+}
+
+const adminFallback = (
+  <div className="flex items-center justify-center min-h-screen">
+    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-twinkle-rose" />
+  </div>
+);
+
+function ShopAppRoutes() {
   return (
     <Layout>
       <Routes>
@@ -93,61 +121,88 @@ function AppRoutes() {
           }
         />
 
-        <Route
-          path="/admin"
-          element={
-            <AdminRoute>
-              <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-twinkle-rose" /></div>}>
-                <AdminDashboardPage />
-              </Suspense>
-            </AdminRoute>
-          }
-        />
-        <Route
-          path="/admin/orders"
-          element={
-            <AdminRoute>
-              <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-twinkle-rose" /></div>}>
-                <AdminOrdersPage />
-              </Suspense>
-            </AdminRoute>
-          }
-        />
-        <Route
-          path="/admin/orders/:id"
-          element={
-            <AdminRoute>
-              <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-twinkle-rose" /></div>}>
-                <AdminOrderDetailPage />
-              </Suspense>
-            </AdminRoute>
-          }
-        />
-        <Route
-          path="/admin/products"
-          element={
-            <AdminRoute>
-              <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-twinkle-rose" /></div>}>
-                <AdminProductsPage />
-              </Suspense>
-            </AdminRoute>
-          }
-        />
-        <Route
-          path="/admin/users"
-          element={
-            <AdminRoute>
-              <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-twinkle-rose" /></div>}>
-                <AdminUsersPage />
-              </Suspense>
-            </AdminRoute>
-          }
-        />
+        <Route path="/admin/*" element={<AdminOutboundRedirect />} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Layout>
   );
+}
+
+function AdminAppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/" element={<Navigate to="/admin" replace />} />
+
+      <Route
+        path="/admin"
+        element={
+          <AdminRoute>
+            <Suspense fallback={adminFallback}>
+              <AdminDashboardPage />
+            </Suspense>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/orders"
+        element={
+          <AdminRoute>
+            <Suspense fallback={adminFallback}>
+              <AdminOrdersPage />
+            </Suspense>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/orders/:id"
+        element={
+          <AdminRoute>
+            <Suspense fallback={adminFallback}>
+              <AdminOrderDetailPage />
+            </Suspense>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/products"
+        element={
+          <AdminRoute>
+            <Suspense fallback={adminFallback}>
+              <AdminProductsPage />
+            </Suspense>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <AdminRoute>
+            <Suspense fallback={adminFallback}>
+              <AdminUsersPage />
+            </Suspense>
+          </AdminRoute>
+        }
+      />
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+
+function AppRoutes() {
+  const syncCart = useCartStore((state) => state.syncCart);
+
+  useEffect(() => {
+    syncCart();
+  }, [syncCart]);
+
+  if (isAdminHost()) {
+    return <AdminAppRoutes />;
+  }
+
+  return <ShopAppRoutes />;
 }
 
 function App() {

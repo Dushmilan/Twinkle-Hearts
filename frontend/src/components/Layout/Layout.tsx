@@ -36,6 +36,7 @@ export default function Layout({ children }: LayoutProps) {
   const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
     const sentinel = document.getElementById('header-scroll-sentinel');
     if (!sentinel) return;
     const observer = new IntersectionObserver(
