@@ -100,7 +100,11 @@ beforeEach(() => {
   nextOrderSeq = 1000;
 
   vi.mocked(getCacheRepository).mockReturnValue({
-    getSession: vi.fn(async () => ({ userId: 'stubbed' })),
+    getSession: vi.fn(async (id: string) =>
+      id === 'sess-admin'
+        ? { userId: 'admin-1', role: 'ADMIN' }
+        : { userId: 'customer-1', role: 'CUSTOMER' },
+    ),
     delete: vi.fn(async () => undefined),
   } as unknown as CacheRepository);
 

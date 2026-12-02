@@ -6,9 +6,11 @@ type ProdEnv = { Bindings: Env; Variables: Variables };
 const router = new Hono<ProdEnv>();
 
 router.get('/', async (c) => {
-  const page = parseInt(c.req.query('page') || '1');
-  const limit = parseInt(c.req.query('limit') || '20');
-  const search = c.req.query('search');
+  const rawPage = parseInt(c.req.query('page') || '1', 10);
+  const rawLimit = parseInt(c.req.query('limit') || '20', 10);
+  const page = Number.isFinite(rawPage) ? Math.max(1, rawPage) : 1;
+  const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 20;
+  const search = c.req.query('search')?.slice(0, 100);
   const productType = c.req.query('productType');
 
   const result = await productService.listProducts(c.env, {
@@ -19,7 +21,7 @@ router.get('/', async (c) => {
 });
 
 router.get('/search', async (c) => {
-  const q = c.req.query('q');
+  const q = c.req.query('q')?.slice(0, 100);
   if (!q || q.length < 2) {
     return c.json({ products: [] });
   }

@@ -18,8 +18,8 @@ const COUNTRY_CODES = [
 ] as const;
 
 const DELIVERY_OPTIONS = [
-  { id: 'standard', label: 'Standard Delivery', time: '5–7 business days', price: 'Free', icon: Truck },
-  { id: 'rush', label: 'Rush Delivery', time: '1–2 business days', price: '+LKR 500', icon: Zap },
+  { id: 'standard', label: 'Standard Delivery', time: '5 to 7 business days', price: 'Free', icon: Truck },
+  { id: 'rush', label: 'Rush Delivery', time: '1 to 2 business days', price: '+LKR 500', icon: Zap },
 ] as const;
 
 type Step = 'shipping' | 'review' | 'confirmation';
@@ -367,7 +367,7 @@ export default function CheckoutPage() {
                           <p className="text-sm text-twinkle-ink/60 mt-1">{formData.address}</p>
                         )}
                         <p className="text-sm text-twinkle-ink/60 mt-1">
-                          {DELIVERY_OPTIONS.find((o) => o.id === formData.deliverySpeed)?.label} — {DELIVERY_OPTIONS.find((o) => o.id === formData.deliverySpeed)?.time}
+                          {DELIVERY_OPTIONS.find((o) => o.id === formData.deliverySpeed)?.label} ({DELIVERY_OPTIONS.find((o) => o.id === formData.deliverySpeed)?.time})
                         </p>
                         <button
                           type="button"

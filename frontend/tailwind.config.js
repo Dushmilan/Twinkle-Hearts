@@ -31,10 +31,9 @@ export default {
       fontFamily: {
         display: ['Playfair Display', 'Noto Serif Sinhala', 'Noto Serif Tamil', 'serif'],
         body: ['Public Sans', 'system-ui', 'sans-serif'],
-        mono: ['Geist Mono', 'monospace'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
         tamil: ['Noto Serif Tamil', 'serif'],
         sinhala: ['Noto Serif Sinhala', 'serif'],
-        serif: ['Geist Mono', 'monospace'],
       },
       boxShadow: {
         'paper': '0 1px 3px rgba(139, 111, 92, 0.10), 0 1px 2px rgba(139, 111, 92, 0.06)',

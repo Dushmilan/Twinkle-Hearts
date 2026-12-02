@@ -43,12 +43,12 @@ describe('imageRoutes', () => {
     expect(res.headers.get('ETag')).toBeNull();
   });
 
-  it('falls back to octet-stream for unknown extensions', async () => {
+  it('returns 404 for unknown extensions', async () => {
     const { app, env } = createTestApp(() => ({ body: 'bytes' }));
 
     const res = await app.request('/images/file.bin', {}, env);
 
-    expect(res.headers.get('Content-Type')).toBe('application/octet-stream');
+    expect(res.status).toBe(404);
   });
 
   it('returns 304 when If-None-Match matches the etag', async () => {

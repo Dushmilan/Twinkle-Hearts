@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 import { z } from 'zod';
 import {
@@ -14,6 +14,15 @@ type AdminEnv = { Bindings: Env; Variables: Variables };
 const router = new Hono<AdminEnv>();
 
 router.use('*', authenticate, requireAdmin);
+
+function readPagination(c: Context<AdminEnv>) {
+  const rawPage = parseInt(c.req.query('page') || '1', 10);
+  const rawLimit = parseInt(c.req.query('limit') || '20', 10);
+  return {
+    page: Number.isFinite(rawPage) ? Math.max(1, rawPage) : 1,
+    limit: Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 20,
+  };
+}
 
 const productSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -98,9 +107,8 @@ router.put('/orders/:id/status', async (c) => {
 });
 
 router.get('/orders', async (c) => {
-  const page = parseInt(c.req.query('page') || '1');
-  const limit = parseInt(c.req.query('limit') || '20');
-  const status = c.req.query('status');
+  const { page, limit } = readPagination(c);
+  const status = c.req.query('status')?.slice(0, 50);
   const prisma = getPrismaRepository(c.env.DB);
 
   const where = status ? { status } : {};
@@ -123,10 +131,12 @@ router.get('/orders', async (c) => {
 });
 
 router.get('/products', async (c) => {
-  const page = parseInt(c.req.query('page') || '1');
-  const limit = parseInt(c.req.query('limit') || '20');
+  const rawPage = parseInt(c.req.query('page') || '1', 10);
+  const rawLimit = parseInt(c.req.query('limit') || '20', 10);
+  const page = Number.isFinite(rawPage) ? Math.max(1, rawPage) : 1;
+  const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, rawLimit)) : 20;
   const productType = c.req.query('productType');
-  const search = c.req.query('search');
+  const search = c.req.query('search')?.slice(0, 100);
   const prisma = getPrismaRepository(c.env.DB);
 
   const where: any = {};
@@ -175,9 +185,8 @@ router.delete('/products/:id', async (c) => {
 });
 
 router.get('/users', async (c) => {
-  const page = parseInt(c.req.query('page') || '1');
-  const limit = parseInt(c.req.query('limit') || '20');
-  const search = c.req.query('search') || '';
+  const { page, limit } = readPagination(c);
+  const search = c.req.query('search')?.slice(0, 100) || '';
   const result = await getAllUsers(c.env, page, limit, search);
   return c.json({ success: true, data: result });
 });

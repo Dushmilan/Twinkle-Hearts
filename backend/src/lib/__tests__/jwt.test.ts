@@ -37,7 +37,7 @@ describe('jwt lib', () => {
   });
 
   it('round-trips a refresh token', async () => {
-    const token = await signRefreshToken({ userId: 'u2', sessionId: 's2' }, privatePEM);
+    const token = await signRefreshToken({ userId: 'u2', sessionId: 's2', jti: 'test-jti-1' }, privatePEM);
 
     const payload = await verifyToken<{ userId: string; sessionId: string; sub?: string }>(
       token,

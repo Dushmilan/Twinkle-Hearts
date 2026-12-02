@@ -71,6 +71,16 @@ describe('orderCreationSchema', () => {
       customerPhone: '+919876543210',
     })).toThrow();
   });
+
+  it('should reject more than 50 distinct order items', () => {
+    const items = Array.from({ length: 51 }, (_, index) => ({ productId: `p${index}`, quantity: 1 }));
+
+    expect(() => orderCreationSchema.parse({
+      items,
+      customerName: 'John',
+      customerPhone: '+919876543210',
+    })).toThrow();
+  });
 });
 
 describe('validateOrder middleware', () => {
@@ -176,6 +186,15 @@ describe('validateCartSync middleware', () => {
     mockContext.req.json.mockResolvedValue({ items: [] });
 
     await expect(validateCartSync(mockContext, nextFn)).rejects.toThrow(BadRequestError);
+  });
+
+  it('should reject a cart with more than 100 items', async () => {
+    mockContext.req.json.mockResolvedValue({
+      items: Array.from({ length: 101 }, (_, index) => ({ productId: `p${index}`, quantity: 1 })),
+    });
+
+    await expect(validateCartSync(mockContext, nextFn)).rejects.toThrow(BadRequestError);
+    expect(hydrateCartItems).not.toHaveBeenCalled();
   });
 
   it('should handle Zod validation errors', async () => {

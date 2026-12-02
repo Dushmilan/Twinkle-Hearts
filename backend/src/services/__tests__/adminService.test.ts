@@ -26,6 +26,7 @@ describe('adminService', () => {
       deleteByPrefix: vi.fn().mockResolvedValue(undefined),
       get: vi.fn(),
       set: vi.fn(),
+      invalidateSession: vi.fn().mockResolvedValue(undefined),
     };
     vi.mocked(getCacheRepository).mockReturnValue(mockCache as any);
 
@@ -34,6 +35,7 @@ describe('adminService', () => {
       user: { count: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
       product: { count: vi.fn(), create: vi.fn(), findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
       orderItem: { findFirst: vi.fn() },
+      session: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn() },
     };
 
     vi.mocked(getPrismaRepository).mockReturnValue(mockPrisma as any);
@@ -138,12 +140,16 @@ describe('adminService', () => {
   });
 
   describe('updateUserRole', () => {
-    it('should update user role', async () => {
+    it('should update user role and revoke active sessions', async () => {
       mockPrisma.user.findUnique.mockResolvedValue({ id: 'user-2', role: 'CUSTOMER' });
       mockPrisma.user.update.mockResolvedValue({ id: 'user-2', name: 'Test', email: 'test@example.com', role: 'ADMIN' });
+      mockPrisma.session.findMany.mockResolvedValue([{ id: 'session-1' }]);
 
       const result = await updateUserRole(mockEnv, 'user-2', 'ADMIN', 'admin-1');
       expect(result.role).toBe('ADMIN');
+      expect(mockPrisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-2' } });
+      expect(mockCache.invalidateSession).toHaveBeenCalledWith('session-1');
+      expect(mockCache.delete).toHaveBeenCalled();
     });
 
     it('should not allow modifying own role', async () => {

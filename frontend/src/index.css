@@ -93,13 +93,6 @@
   }
 
   /* ============================================
-     CARD LIGHT — Alias for .card (legacy support)
-     ============================================ */
-  .card-light {
-    @apply card;
-  }
-
-  /* ============================================
      SHEET — page section backgrounds
      ============================================ */
   .sheet {
@@ -228,7 +221,7 @@
   }
 
   .badge-teal {
-    @apply bg-twinkle-sage/15 text-twinkle-sage;
+    @apply bg-twinkle-ink/10 text-twinkle-ink;
   }
 
   .badge-gray {
@@ -365,13 +358,6 @@
            text-xs font-body font-semibold uppercase tracking-wider;
   }
 
-  .section-eyebrow-gray {
-    @apply inline-flex items-center gap-2
-           px-3 py-1.5 rounded-full
-           bg-twinkle-mist/40 text-twinkle-ink/60
-           text-xs font-body font-semibold uppercase tracking-wider;
-  }
-
   .section-heading {
     @apply text-3xl sm:text-4xl lg:text-5xl font-display font-semibold tracking-tight text-twinkle-ink;
   }
@@ -401,22 +387,10 @@
   }
 
   /* ============================================
-     FONT DISPLAY UTILITY
-     ============================================ */
-  .font-display {
-    font-family: theme('fontFamily.display');
-  }
-
-  /* ============================================
      TRILINGUAL STACK — Hero script showcase
      ============================================ */
   .trilingual-line {
     @apply block;
-  }
-
-  .trilingual-line-en {
-    font-family: 'Playfair Display', serif;
-    @apply text-twinkle-ink;
   }
 
   .trilingual-line-ta {
@@ -427,21 +401,6 @@
   .trilingual-line-si {
     font-family: 'Noto Serif Sinhala', serif;
     @apply text-twinkle-ink/80;
-  }
-
-  /* ============================================
-     STAT CARD
-     ============================================ */
-  .stat-card {
-    @apply card p-6;
-  }
-
-  .stat-value {
-    @apply font-mono text-2xl sm:text-3xl font-bold text-twinkle-rose mb-0.5 tracking-tight;
-  }
-
-  .stat-label {
-    @apply text-sm text-twinkle-ink/60;
   }
 
   /* ============================================
@@ -599,25 +558,6 @@
   }
 
   /* ============================================
-     REVIEW CARD
-     ============================================ */
-  .review-card {
-    @apply card p-5;
-  }
-
-  .review-stars {
-    @apply flex items-center gap-0.5;
-  }
-
-  .review-star {
-    @apply w-4 h-4 text-twinkle-rose;
-  }
-
-  .review-star-empty {
-    @apply text-twinkle-mist/40;
-  }
-
-  /* ============================================
      IMAGE ZOOM — Product detail hover zoom
      ============================================ */
   .image-zoom-container {
@@ -738,5 +678,26 @@
 
   .font-feature-case {
     font-feature-settings: 'case' on;
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
   }
 }

@@ -16,6 +16,7 @@ out/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.test
 .env*.local
 
 # Logs
@@ -154,7 +155,10 @@ webpack.hmr
 
 # Gatsby
 .cache/
-public/
+# NOTE: bare `public/` intentionally removed — frontend/public/ holds tracked
+# source assets (PWA icons, _worker.js), not build output.
+!frontend/public/
+!frontend/public/**
 
 # Nuxt
 .nuxt/
@@ -177,6 +181,13 @@ deno.lock
 # Local development database dumps
 *.sql
 !seed.sql
+# Prisma + D1 migrations are tracked (baseline for fresh envs, wrangler mirror)
+!backend/prisma/migrations/
+!backend/prisma/migrations/**
+!backend/migrations/
+!backend/migrations/**
+# Manual one-off live-D1 alignment script (never auto-applied — see header)
+!backend/prisma/live-align-0002.sql
 
 # WhatsApp Business API keys (critical security)
 whatsapp-keys.json

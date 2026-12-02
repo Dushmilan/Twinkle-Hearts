@@ -28,7 +28,7 @@ beforeAll(async () => {
     DB: {},
   } as unknown as Env;
   vi.mocked(getCacheRepository).mockReturnValue({
-    getSession: vi.fn(async () => ({ userId: 'u1' })),
+    getSession: vi.fn(async () => ({ userId: 'u1', role: 'CUSTOMER' })),
   } as unknown as CacheRepository);
 });
 

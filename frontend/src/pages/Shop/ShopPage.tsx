@@ -181,7 +181,7 @@ export default function ShopPage() {
 
       <section className="bg-white border-b border-twinkle-mist/50 sticky top-16 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="hidden sm:flex items-center gap-4">
+          <div className="flex items-center gap-4">
             <button
               onClick={() => setShowFilters(!showFilters)}
               className="category-pill gap-2 flex-shrink-0"
@@ -209,7 +209,7 @@ export default function ShopPage() {
                     className="w-24 px-3 py-2 border border-twinkle-mist rounded-lg text-sm focus:border-twinkle-rose focus:ring-1 focus:ring-twinkle-rose/15 outline-none"
                     min="0"
                   />
-                  <span className="text-twinkle-ink/40">—</span>
+                  <span className="text-twinkle-ink/40 text-sm">to</span>
                   <input
                     type="number"
                     value={priceMax}

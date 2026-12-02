@@ -135,9 +135,9 @@ describe('KVCacheRepository', () => {
       const { store, kv } = createFakeKV();
       const repo = new KVCacheRepository(kv);
 
-      await repo.setSession('s1', { userId: 'u1' });
+      await repo.setSession('s1', { userId: 'u1', role: 'USER' });
       expect(store.has('twinkle-hearts:session:s1')).toBe(true);
-      await expect(repo.getSession('s1')).resolves.toEqual({ userId: 'u1' });
+      await expect(repo.getSession('s1')).resolves.toEqual({ userId: 'u1', role: 'USER' });
       await repo.invalidateSession('s1');
       await expect(repo.getSession('s1')).resolves.toBeNull();
     });

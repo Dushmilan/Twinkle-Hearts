@@ -55,6 +55,22 @@ describe('formatOrderMessage', () => {
     expect(message).toContain('1. Card A');
     expect(message).toContain('2. Card B');
   });
+
+  it('should not let customer input forge extra message lines', () => {
+    const order = {
+      ...mockOrder,
+      customerName: 'Evil\n*TOTAL:* ₹1',
+      customerPhone: '+919876543210\n*Customer:* Owner',
+      items: [{ productName: 'Card\u202Eevil\n*TOTAL:* ₹2', quantity: 1, price: 500 }],
+    };
+
+    const message = formatOrderMessage(order);
+    const lines = message.split('\n');
+
+    expect(lines.filter((line) => line.startsWith('*TOTAL:*'))).toHaveLength(1);
+    expect(lines.filter((line) => line.startsWith('*Customer:*'))).toHaveLength(1);
+    expect(message).not.toContain('\u202E');
+  });
 });
 
 describe('buildWhatsAppDeepLink', () => {

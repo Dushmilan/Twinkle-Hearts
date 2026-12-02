@@ -1,5 +1,6 @@
 import { getPrismaRepository } from '../lib/prisma.js';
 import { CacheKeys, getCacheRepository } from '../lib/cache/index.js';
+import { logoutAllSessions } from './authService.js';
 import { hashPassword, comparePassword } from '../utils/password.js';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler.js';
 import type { Env } from '../types.js';
@@ -54,7 +55,7 @@ export async function changePassword(env: Env, userId: string, currentPassword: 
   const newHash = await hashPassword(newPassword);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash: newHash } });
 
-  await prisma.session.deleteMany({ where: { userId } });
+  await logoutAllSessions(env, userId);
   await getCacheRepository(env.KV).delete( CacheKeys.user(userId));
 
   console.info(`Password changed for user: ${userId}`);

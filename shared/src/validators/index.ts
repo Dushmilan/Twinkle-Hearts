@@ -43,7 +43,7 @@ export const cartItemSchema = z.object({
 
 // Order creation validator
 export const orderCreationSchema = z.object({
-  items: z.array(cartItemSchema).min(1, 'Cart cannot be empty'),
+  items: z.array(cartItemSchema).min(1, 'Cart cannot be empty').max(50, 'Maximum 50 items per order'),
   customerName: nameSchema,
   customerPhone: phoneSchema,
 });

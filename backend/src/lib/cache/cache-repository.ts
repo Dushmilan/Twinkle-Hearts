@@ -1,5 +1,11 @@
 export interface SessionData {
   userId: string;
+  /**
+   * Role captured when the session was created/last refreshed.
+   * Authorization reads this value rather than the JWT claim so role
+   * changes take effect as soon as the session cache is invalidated.
+   */
+  role: string;
 }
 
 export interface PaginatedData<T> {
