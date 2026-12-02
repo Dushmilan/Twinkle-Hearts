@@ -22,6 +22,8 @@ NODE_ENV = "production"
 JWT_EXPIRES_IN = "7d"
 REFRESH_TOKEN_EXPIRES_IN = "30d"
 TAX_RATE = "0.18"
+# Comma-separated allowlist: shop + admin hosts (see docs/deployment.md).
+# e.g. "https://twinkle-hearts.pages.dev, https://admin.example.com"
 CORS_ORIGIN = "https://twinkle-hearts.pages.dev"
 
 [observability]
