@@ -28,3 +28,6 @@ CORS_ORIGIN = "https://twinkle-hearts.pages.dev"
 
 [observability]
 enabled = true
+
+[triggers]
+crons = ["0 3 * * *"]

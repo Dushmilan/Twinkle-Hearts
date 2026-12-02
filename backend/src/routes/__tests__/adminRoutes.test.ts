@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Hono } from 'hono';
 
 vi.mock('../../services/adminService.js');
+vi.mock('../../services/analyticsService.js');
 vi.mock('../../lib/prisma.js');
 vi.mock('../../middleware/auth.js', () => ({
   authenticate: vi.fn((c, next) => {
@@ -14,6 +15,8 @@ vi.mock('../../middleware/auth.js', () => ({
 
 import adminRoutes from '../adminRoutes.js';
 import * as adminService from '../../services/adminService.js';
+import * as analyticsService from '../../services/analyticsService.js';
+import { authenticate, requireAdmin } from '../../middleware/auth.js';
 import { getPrisma, getPrismaRepository } from '../../lib/prisma.js';
 import { errorHandler } from '../../middleware/errorHandler.js';
 import type { Env } from '../../types.js';
@@ -265,6 +268,52 @@ describe('Admin Routes (Integration)', () => {
       const res = await putStatus('nope', 'CONFIRMED');
 
       expect(res.status).toBe(404);
+    });
+  });
+
+  describe('GET /api/admin/analytics', () => {
+    const analyticsPayload = {
+      funnel: [{ event: 'session_start', sessions: 3 }],
+      sources: [{ source: 'direct', sessions: 3 }],
+      products: [],
+      daily: [],
+      approximate: false,
+    };
+
+    it('should return analytics aggregates for an admin', async () => {
+      vi.mocked(analyticsService.getAnalytics).mockResolvedValue(analyticsPayload);
+
+      const res = await app.fetch(
+        new Request('http://localhost/api/admin/analytics?from=2026-11-01&to=2026-12-01'),
+        mockEnv
+      );
+
+      expect(res.status).toBe(200);
+      const body: any = await res.json();
+      expect(body.success).toBe(true);
+      expect(body.data.funnel[0]).toEqual({ event: 'session_start', sessions: 3 });
+      expect(analyticsService.getAnalytics).toHaveBeenCalledWith(
+        expect.anything(),
+        { from: '2026-11-01', to: '2026-12-01' }
+      );
+    });
+
+    it('should 401 without auth', async () => {
+      vi.mocked(authenticate).mockImplementationOnce((async (c: any) =>
+        c.json({ success: false, error: 'Unauthorized' }, 401)) as never);
+
+      const res = await app.fetch(new Request('http://localhost/api/admin/analytics'), mockEnv);
+
+      expect(res.status).toBe(401);
+    });
+
+    it('should 403 for a non-admin', async () => {
+      vi.mocked(requireAdmin).mockImplementationOnce((async (c: any) =>
+        c.json({ success: false, error: 'Forbidden' }, 403)) as never);
+
+      const res = await app.fetch(new Request('http://localhost/api/admin/analytics'), mockEnv);
+
+      expect(res.status).toBe(403);
     });
   });
 

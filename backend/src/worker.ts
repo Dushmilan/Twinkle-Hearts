@@ -76,6 +76,7 @@ import cartRoutes from './routes/cartRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
+import { purgeAnalyticsOlderThan } from './services/analyticsService.js';
 
 app.route('/api/auth', authRoutes);
 app.route('/api/users', userRoutes);
@@ -95,4 +96,9 @@ app.onError(errorHandler);
 
 export default {
   fetch: app.fetch,
+  // Daily retention purge: AnalyticsEvent rows older than 90 days.
+  // Failures are logged inside purgeAnalyticsOlderThan; success is silent.
+  async scheduled(_event: ScheduledEvent, env: Env, _ctx: ExecutionContext): Promise<void> {
+    await purgeAnalyticsOlderThan(env, 90);
+  },
 };

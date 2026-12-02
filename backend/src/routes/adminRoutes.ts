@@ -5,6 +5,7 @@ import {
   getDashboardStats, createProduct, updateProduct, deleteProduct,
   uploadProductImages, updateUserRole, getAllUsers,
 } from '../services/adminService.js';
+import { getAnalytics } from '../services/analyticsService.js';
 import { BadRequestError } from '../middleware/errorHandler.js';
 import { getPrismaRepository } from '../lib/prisma.js';
 import { normalizeImages } from '../services/productService.js';
@@ -62,6 +63,13 @@ router.get('/stats', async (c) => {
   const to = c.req.query('to')?.slice(0, 30);
   const stats = await getDashboardStats(c.env, { from, to });
   return c.json({ success: true, data: stats });
+});
+
+router.get('/analytics', async (c) => {
+  const from = c.req.query('from')?.slice(0, 30);
+  const to = c.req.query('to')?.slice(0, 30);
+  const data = await getAnalytics(c.env, { from, to });
+  return c.json({ success: true, data });
 });
 
 router.get('/orders/:id', async (c) => {
