@@ -35,7 +35,10 @@ export function validatePasswordStrength(password: string): {
     errors.push('Password must contain at least one number');
   }
 
-  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+  // Note: `\/` is required — an unescaped `/` would terminate the regex literal
+  // (no-useless-escape does not account for this inside character classes).
+  // eslint-disable-next-line no-useless-escape
+  if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>\/?]/.test(password)) {
     errors.push('Password must contain at least one special character');
   }
 
