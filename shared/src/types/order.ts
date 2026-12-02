@@ -28,6 +28,8 @@ export interface CreateOrderInput {
   customerPhone: string;
   deliverySpeed?: 'standard' | 'rush';
   deliveryAddress?: string;
+  /** Anonymous analytics session id (validated uuid-or-null server-side). */
+  sessionId?: string | null;
 }
 
 export interface CreateOrderResponse {

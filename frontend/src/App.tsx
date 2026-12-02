@@ -1,11 +1,12 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect, useRef, lazy, Suspense } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { ErrorBoundary } from './components/UI/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute';
 import Layout from './components/Layout/Layout';
 import { isAdminHost, getAdminUrl } from './utils/hostMode';
+import { track, getSessionId } from './lib/analytics';
 import HomePage from './pages/Home/HomePage';
 import ShopPage from './pages/Shop/ShopPage';
 import RangoliPage from './pages/Rangoli/RangoliPage';
@@ -201,6 +202,29 @@ function AdminAppRoutes() {
   );
 }
 
+/**
+ * Emits one `session_start` per analytics session on shop route changes.
+ * No-op on admin hosts / localhost / bots via the helper's skip logic.
+ */
+function AnalyticsRouteListener() {
+  const location = useLocation();
+  const sentForSession = useRef<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const sessionId = getSessionId();
+      if (sentForSession.current !== sessionId) {
+        sentForSession.current = sessionId;
+        track('session_start', { path: location.pathname });
+      }
+    } catch {
+      // analytics must never break routing
+    }
+  }, [location.pathname]);
+
+  return null;
+}
+
 function AppRoutes() {
   const syncCart = useCartStore((state) => state.syncCart);
 
@@ -208,11 +232,12 @@ function AppRoutes() {
     syncCart();
   }, [syncCart]);
 
-  if (isAdminHost()) {
-    return <AdminAppRoutes />;
-  }
-
-  return <ShopAppRoutes />;
+  return (
+    <>
+      <AnalyticsRouteListener />
+      {isAdminHost() ? <AdminAppRoutes /> : <ShopAppRoutes />}
+    </>
+  );
 }
 
 function App() {

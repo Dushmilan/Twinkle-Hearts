@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { Heart, Truck, Zap, CheckCircle } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { api } from '../../api.js';
+import { track } from '../../lib/analytics';
 import { normalizePhoneForWhatsApp } from '@twinkle-hearts/shared';
 import { WhatsAppIcon, formatPrice } from '../../components/UI/Icons';
 
@@ -45,6 +46,10 @@ export default function CheckoutPage() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    track('checkout_start');
+  }, []);
 
   useEffect(() => {
     if (stepContentRef.current) {

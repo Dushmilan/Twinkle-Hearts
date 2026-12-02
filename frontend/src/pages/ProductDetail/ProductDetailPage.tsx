@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { Heart, ShoppingCart } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { api } from '../../api.js';
+import { track } from '../../lib/analytics';
 import { getImageSrc } from '../../utils/images';
 import { buildWhatsAppLink } from '../../utils/whatsapp';
 import type { Product, ProductListItem } from '@twinkle-hearts/shared';
@@ -31,6 +32,7 @@ export default function ProductDetailPage() {
   useEffect(() => {
     if (id) {
       fetchProduct(id);
+      track('product_view', { productId: id });
     }
   }, [id]);
 

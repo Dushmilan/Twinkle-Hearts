@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { upsertCartItem, removeCartItem, updateCartItemQuantity, clearCartItems } from './cart-db';
 import { syncWithBackend } from './cart-sync';
+import { track } from '../lib/analytics';
 
 export interface CartItem {
   productId: string;
@@ -59,6 +60,8 @@ export const useCartStore = create<CartState>()(
         });
 
         await upsertCartItem(product.productId, product.quantity, addedAt);
+
+        track('add_to_cart', { productId: product.productId });
 
         if (get().isOnline) {
           await get().syncCart();

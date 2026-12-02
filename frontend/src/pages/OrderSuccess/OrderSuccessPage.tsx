@@ -2,6 +2,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { HeartIcon, WhatsAppIcon } from '../../components/UI/Icons';
+import { track } from '../../lib/analytics';
 
 export default function OrderSuccessPage() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -10,6 +11,10 @@ export default function OrderSuccessPage() {
   // Recovery path: if the checkout popup was blocked, the order still exists —
   // this link re-opens the pre-filled WhatsApp message.
   const whatsappDeepLink = (location.state as { whatsappDeepLink?: string } | null)?.whatsappDeepLink;
+
+  useEffect(() => {
+    track('order_placed');
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -72,6 +77,7 @@ export default function OrderSuccessPage() {
                 href={whatsappDeepLink}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => track('whatsapp_click')}
                 className="btn-whatsapp inline-flex items-center gap-2"
               >
                 <WhatsAppIcon className="w-5 h-5" />

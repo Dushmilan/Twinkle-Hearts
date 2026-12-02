@@ -1,4 +1,5 @@
 import { request } from './http-client.js';
+import { track, getSessionId } from '../lib/analytics.js';
 import type {
   CartSyncInput, CartSyncResponse,
   CreateOrderInput, CreateOrderResponse,
@@ -159,7 +160,22 @@ export const api: Api = {
   },
 
   orders: {
-    create: (input) => request('/api/orders/create', { method: 'POST', body: input, authenticated: true }),
+    create: (input) => {
+      // Task 3 backend already accepts sessionId (validated uuid-or-null,
+      // excluded from pricing + idempotency hash). Attach the client's
+      // rotating analytics session so order_placed joins the funnel.
+      let sessionId: string | null = null;
+      try {
+        sessionId = input.sessionId ?? getSessionId();
+      } catch {
+        sessionId = input.sessionId ?? null;
+      }
+      return request('/api/orders/create', {
+        method: 'POST',
+        body: { ...input, sessionId },
+        authenticated: true,
+      });
+    },
     get: (id: string) => request(`/api/orders/${id}`, { authenticated: true }),
     list: (page = 1, limit = 20) => request(`/api/orders?page=${page}&limit=${limit}`, { authenticated: true }),
   },
@@ -173,7 +189,14 @@ export const api: Api = {
 
   wishlist: {
     list: () => request('/api/users/wishlist', { authenticated: true }),
-    add: (productId) => request(`/api/users/wishlist/${productId}`, { method: 'POST', authenticated: true }),
+    add: async (productId) => {
+      const result = await request<ApiEnvelope<WishlistItem>>(
+        `/api/users/wishlist/${productId}`,
+        { method: 'POST', authenticated: true },
+      );
+      track('wishlist_add', { productId });
+      return result;
+    },
     remove: (productId) => request(`/api/users/wishlist/${productId}`, { method: 'DELETE', authenticated: true }),
   },
 
