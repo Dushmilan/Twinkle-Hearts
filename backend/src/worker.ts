@@ -14,8 +14,24 @@ const app = new Hono<{ Bindings: Env }>();
 app.use('*', honoLogger());
 app.use('*', trimTrailingSlash());
 app.use('*', secureHeaders());
+function parseAllowedOrigins(value: string | undefined): Set<string> {
+  if (!value) return new Set();
+  const origins = value
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  return new Set(origins);
+}
+
 app.use('*', cors({
-  origin: (origin, c) => c.env.CORS_ORIGIN || 'https://app.twinklehearts.com',
+  origin: (origin, c) => {
+    const allowed = parseAllowedOrigins(
+      c.env.CORS_ORIGIN || 'https://app.twinklehearts.com',
+    );
+    const normalized = (origin || '').replace(/\/+$/, '');
+    if (normalized && allowed.has(normalized)) return normalized;
+    return null;
+  },
   credentials: true,
 }));
 app.use('*', requestId);

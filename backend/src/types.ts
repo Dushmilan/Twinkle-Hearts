@@ -6,6 +6,7 @@ export interface Env {
   JWT_EXPIRES_IN: string;
   REFRESH_TOKEN_EXPIRES_IN: string;
   TAX_RATE: string;
+  /** Comma-separated allowlist of frontend origins (shop + admin hosts). */
   CORS_ORIGIN: string;
   JWT_PRIVATE_KEY: string;
   JWT_PUBLIC_KEY: string;
