@@ -121,14 +121,14 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
         </div>
       </Link>
 
-      <div className="p-5 flex-1 flex flex-col justify-between">
+      <div className="p-5">
         <Link to={`/product/${product.id}`}>
           <h3 className="font-display text-sm font-semibold text-twinkle-ink line-clamp-2 group-hover:text-twinkle-rose transition-colors duration-200 leading-snug">
             {product.name}
           </h3>
         </Link>
 
-        <div className="flex items-center justify-between mt-4 pt-3 border-t border-twinkle-mist/40">
+        <div className="flex items-center justify-between mt-2">
           <span className="text-lg font-bold text-twinkle-rose tracking-tight tabular-nums">
             {formatPrice(product.price)}
           </span>
