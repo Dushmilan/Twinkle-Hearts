@@ -46,7 +46,7 @@ npm run typecheck               # tsc --noEmit both workspaces
 ### Backend (run with --workspace=backend)
 ```bash
 npm run db:migrate              # prisma migrate dev (local sqlite)
-npm run db:seed                # seed 12 products
+npm run db:seed                # seed 16 products (12 cards + 4 rangoli)
 npm run db:seed:admin         # seed admin user
 npm run db:studio             # prisma studio
 npm run test --workspace=backend

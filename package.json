@@ -28,7 +28,10 @@
     "db:studio": "npm run db:studio --workspace=backend"
   },
   "devDependencies": {
+    "@eslint/js": "^8.57.0",
     "concurrently": "^8.2.2",
+    "eslint": "^8.57.0",
+    "globals": "^13.24.0",
     "husky": "^9.0.11",
     "lint-staged": "^15.2.2",
     "typescript-eslint": "^7.18.0"

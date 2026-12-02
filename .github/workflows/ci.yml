@@ -23,6 +23,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Prisma client (matches backend build)
+        run: npm run db:generate --workspace=backend
+
       - name: Lint
         run: npm run lint
 

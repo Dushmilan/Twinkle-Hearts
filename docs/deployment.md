@@ -3,7 +3,7 @@
 ## Frontend → Backend Communication
 
 ### Local Development
-- **Vite proxy** in `frontend/vite.config.ts` forwards `/*/api` requests from `localhost:5173` → `localhost:8787`
+- **Vite proxy** in `frontend/vite.config.ts` forwards `/api` requests from `localhost:5173` → `localhost:8787`
 - No CORS issues (same-origin via proxy)
 - No env vars needed — run `npm run dev` from root to start both
 
@@ -28,9 +28,11 @@
 ## Database migrations
 
 - Source of truth: `backend/prisma/schema.prisma`.
-- Fresh envs: `backend/prisma/migrations/0001_baseline/migration.sql`
-  (`prisma migrate deploy` locally, `backend/migrations/0001_baseline.sql`
-  via `npx wrangler d1 migrations apply twinkle-hearts-db --remote`).
+- Fresh D1 only: `backend/migrations/0001_baseline.sql`
+  via `npx wrangler d1 migrations apply twinkle-hearts-db --remote`
+  (locally: `prisma migrate deploy` applies `backend/prisma/migrations/`).
+  `deploy-cloudflare.sh` auto-applies the baseline ONLY when the remote DB
+  has no tables yet — a populated D1 is skipped, never force-migrated.
 - Pre-baseline live D1 carries `Product.stock` + `UNIQUE(sku)`; align with the
   manual one-off `backend/prisma/live-align-0002.sql` (snapshot live first —
   see its header). Never put it in a tracked migrations dir.

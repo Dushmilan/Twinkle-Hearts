@@ -23,7 +23,7 @@ Manage schema, migrations, seeding, and the Prisma client.
 ## Local dev (SQLite)
 ```bash
 npm run db:migrate --workspace=backend     # prisma migrate dev → backend/prisma/dev.db
-npm run db:seed --workspace=backend        # 12 greeting-card products
+npm run db:seed --workspace=backend        # 16 products (12 cards + 4 rangoli)
 npm run db:seed:admin --workspace=backend  # admin user
 npm run db:studio --workspace=backend      # prisma studio
 ```
@@ -31,7 +31,10 @@ npm run db:studio --workspace=backend      # prisma studio
 ## Production (Cloudflare D1)
 ```bash
 npm run db:generate --workspace=backend    # regenerate client (D1 adapter)
-npm run db:migrate:prod --workspace=backend # prisma migrate deploy on D1
+# Fresh D1 only:
+npx wrangler d1 migrations apply twinkle-hearts-db --remote   # applies backend/migrations/
+# Pre-baseline live D1: NEVER run the above (CREATE TABLE fails — no journal).
+# Align it once with backend/prisma/live-align-0002.sql (read its header first).
 ```
 - D1 SQL mirror lives in `backend/migrations/` — keep in sync with Prisma migrations.
   Fresh envs start from `0001_baseline` (matches current `schema.prisma`).
@@ -46,10 +49,11 @@ npm run db:migrate:prod --workspace=backend # prisma migrate deploy on D1
 
 ## After schema changes
 1. `npm run db:migrate --workspace=backend` (creates migration + updates client).
-2. If prod: `npm run db:migrate:prod --workspace=backend`.
+2. If prod FRESH D1: `npx wrangler d1 migrations apply twinkle-hearts-db --remote`.
+   If prod live pre-baseline D1: manual `backend/prisma/live-align-0002.sql` (never auto-apply).
 3. Re-run `graphify update .` to refresh the knowledge graph.
 
 ## Seeding
-- `backend/prisma/seed.ts` — 12 products (LKR prices).
+- `backend/prisma/seed.ts` — 16 products: 12 cards + 4 rangoli services (LKR prices).
 - `backend/prisma/seed-admin.ts` — admin credentials (reads env).
 - Do not hard-code secrets in seed files; use `.env` / `wrangler secret`.

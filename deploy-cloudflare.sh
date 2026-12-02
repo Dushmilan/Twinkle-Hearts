@@ -26,14 +26,23 @@ fi
 echo
 echo "=== VERIFY WRANGLER BINDINGS (no overwrite) ==="
 grep -q 'database_id = "[^"]\+"' "$BACKEND/wrangler.toml" || { echo "D1 database_id missing in backend/wrangler.toml — create it: npx wrangler d1 create twinkle-hearts-db" >&2; exit 1; }
-grep -q 'id = "[^"]\+"' "$BACKEND/wrangler.toml" || { echo "KV id missing in backend/wrangler.toml — create it: npx wrangler kv namespace create TWINKLE-HEARTS-CACHE" >&2; exit 1; }
+grep -A3 '\[\[kv_namespaces\]\]' "$BACKEND/wrangler.toml" | grep -q '^id = "[^"]\+"' || { echo "KV id missing in backend/wrangler.toml — create it: npx wrangler kv namespace create TWINKLE-HEARTS-CACHE" >&2; exit 1; }
 grep -q 'bucket_name = "twinkle-hearts-images"' "$BACKEND/wrangler.toml" || { echo "R2 bucket missing — create it: npx wrangler r2 bucket create twinkle-hearts-images" >&2; exit 1; }
 echo "Bindings present in backend/wrangler.toml"
 
 echo
-echo "=== APPLY D1 MIGRATIONS (remote) ==="
-# Applies backend/migrations/*.sql in order; safe to re-run (tracked in d1_migrations).
-(cd "$BACKEND" && npx wrangler d1 migrations apply twinkle-hearts-db --remote)
+echo "=== APPLY D1 MIGRATIONS (fresh databases ONLY) ==="
+# Live D1 predates the d1_migrations journal: running the from-empty baseline
+# against it fails on CREATE TABLE and (set -e) would abort before deploying.
+# So: auto-apply ONLY when the database has no tables yet. A populated D1 is
+# aligned separately (see backend/prisma/live-align-0002.sql header) and must
+# NEVER receive 0001_baseline.
+if npx wrangler d1 execute twinkle-hearts-db --remote --json --command "SELECT name FROM sqlite_master WHERE type='table' AND name='Product';" | grep -q '"Product"'; then
+  echo "D1 already has tables — skipping baseline migrate."
+  echo "If this DB predates 0001_baseline, align it once with backend/prisma/live-align-0002.sql (read its header first)."
+else
+  (cd "$BACKEND" && npx wrangler d1 migrations apply twinkle-hearts-db --remote)
+fi
 
 echo
 echo "=== GENERATE PRISMA CLIENT ==="

@@ -15,7 +15,9 @@
 --     --command "SELECT name, sql FROM sqlite_master WHERE type='table'"
 --   npx wrangler d1 export twinkle-hearts-db --remote --output=d1-backup.sql
 --
--- Then apply this file (single batch, copy-paste or --file):
+-- Then apply this file (single batch, copy-paste or --file). RUN ONCE ONLY:
+-- DROP COLUMN is not idempotent — a second run errors (fail-loud, harmless,
+-- but do not re-run; re-snapshot with PRAGMA table_info/index_list instead).
 --   npx wrangler d1 execute twinkle-hearts-db --remote --file=backend/prisma/live-align-0002.sql
 --
 -- After success, verify:

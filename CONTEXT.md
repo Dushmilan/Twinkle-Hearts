@@ -24,7 +24,7 @@ near zero and suits a market where WhatsApp is the dominant communication channe
 ```
 1. Cart (frontend Zustand + Dexie) ──sync──▶ POST /api/cart/sync
 2.   backend re-validates price per item (DB is source of truth; no stock — removed Sep 2026)
-3. Checkout page ──create──▶ POST /api/orders
+3. Checkout page ──create──▶ POST /api/orders/create
 4.   backend re-validates prices, computes subtotal + tax (18%) + total
 5.   order row inserted with status PENDING_WHATSAPP_CONFIRMATION
 6.   backend builds wa.me/{number}?text={encoded order summary}
@@ -67,9 +67,9 @@ no filesystem. Use `getPrisma()` (D1 adapter), not a raw Postgres client.
 
 ## Testing
 
-- **Backend**: Vitest, 228 tests (unit + integration). DB is mocked via
+- **Backend**: Vitest, 234 tests (unit + integration). DB is mocked via
   `backend/tests/helpers/` (testApp, db, factories, mocks).
-- **Frontend**: Vitest + Testing Library, jsdom env. 62 tests.
+- **Frontend**: Vitest + Testing Library, jsdom env. 87 tests.
 - Run `npm run test` (root) to cover both. Never run tests from repo root with
   raw `tsc` — use the workspace scripts.
 
