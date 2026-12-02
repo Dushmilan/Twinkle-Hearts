@@ -327,6 +327,10 @@ graph.html
 # Cloudflare Workers local state
 .wrangler/
 
+# Local worker secrets (JWT keys for wrangler dev) — never commit
+.dev.vars
+backend/.dev.vars
+
 # Temporary files from debugging
 temp-*
 
