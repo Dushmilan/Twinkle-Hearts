@@ -11,6 +11,7 @@ const stubs = vi.hoisted(() => {
     wishlist: { tag: 'wishlist' },
     orderItem: { tag: 'orderItem' },
     adminLog: { tag: 'adminLog' },
+    analyticsEvent: { tag: 'analyticsEvent' },
     $transaction: (fn: (tx: unknown) => Promise<unknown>): Promise<unknown> => fn(txClient),
   };
   return {
@@ -49,6 +50,7 @@ describe('prisma factories', () => {
     expect(first.wishlist).toBe(stubs.client.wishlist);
     expect(first.orderItem).toBe(stubs.client.orderItem);
     expect(first.adminLog).toBe(stubs.client.adminLog);
+    expect(first.analyticsEvent).toBe(stubs.client.analyticsEvent);
   });
 
   it('$transaction runs the callback against a wrapped transaction client', async () => {

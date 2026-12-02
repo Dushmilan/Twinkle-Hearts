@@ -48,3 +48,12 @@ export async function orderRateLimit(c: Context<RLContext>, next: Next) {
   await increment(c, `ratelimit:order:${identifier}`, 5, 'Too many order attempts, please try again later');
   await next();
 }
+
+export async function analyticsRateLimit(c: Context<RLContext>, next: Next) {
+  // Anonymous page-view traffic is bursty: 60 writes per 15-minute window
+  // per IP, well above the authenticated order limiter (5/15min).
+  // Local-dev note: cf-connecting-ip is 'unknown' for all local traffic,
+  // so every local caller shares one bucket.
+  await increment(c, `ratelimit:analytics:${clientIp(c)}`, 60, 'Too many analytics requests, please try again later');
+  await next();
+}
