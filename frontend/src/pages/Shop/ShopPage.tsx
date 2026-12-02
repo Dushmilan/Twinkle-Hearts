@@ -1,20 +1,21 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
-import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { Search, X, SlidersHorizontal, LayoutGrid, Gift, Heart, Handshake, Star, Sparkle } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { api } from '../../api.js';
 import ProductCard from '../../components/UI/ProductCard';
 import type { ProductListItem as Product } from '@twinkle-hearts/shared';
 
 const CATEGORIES = [
-  { key: 'all', label: 'All Cards', emoji: '✨' },
-  { key: 'birthday', label: 'Birthday', emoji: '🎂' },
-  { key: 'love', label: 'Love', emoji: '💕' },
-  { key: 'anniversary', label: 'Anniversary', emoji: '🥂' },
-  { key: 'friendship', label: 'Friendship', emoji: '🤝' },
-  { key: 'festival', label: 'Festival', emoji: '🎊' },
-  { key: 'sympathy', label: 'Sympathy', emoji: '🕊️' },
+  { key: 'all', label: 'All Cards', icon: LayoutGrid },
+  { key: 'birthday', label: 'Birthday', icon: Gift },
+  { key: 'love', label: 'Love', icon: Heart },
+  { key: 'anniversary', label: 'Anniversary', icon: Heart },
+  { key: 'friendship', label: 'Friendship', icon: Handshake },
+  { key: 'festival', label: 'Festival', icon: Star },
+  { key: 'rangoli', label: 'Rangoli', icon: Sparkle },
+  { key: 'sympathy', label: 'Sympathy', icon: Sparkle },
 ] as const;
 
 const PRODUCTS_PER_PAGE = 12;
@@ -227,7 +228,7 @@ export default function ShopPage() {
                     activeCategory === cat.key ? 'category-pill-active' : ''
                   }`}
                 >
-                  <span className="text-base">{cat.emoji}</span>
+                  <cat.icon size={14} aria-hidden="true" />
                   <span>{cat.label}</span>
                 </button>
               ))}
@@ -255,7 +256,7 @@ export default function ShopPage() {
                   activeCategory === cat.key ? 'category-pill-active' : ''
                 }`}
               >
-                <span className="text-base">{cat.emoji}</span>
+                <cat.icon size={14} aria-hidden="true" />
                 <span>{cat.label}</span>
               </button>
             ))}
