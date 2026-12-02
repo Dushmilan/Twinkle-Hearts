@@ -26,6 +26,7 @@ describe('userService', () => {
       get: vi.fn().mockResolvedValue(null),
       set: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
+      invalidateSession: vi.fn().mockResolvedValue(undefined),
     };
     vi.mocked(getCacheRepository).mockReturnValue(mockCache as any);
 
@@ -33,7 +34,7 @@ describe('userService', () => {
       user: { findUnique: vi.fn(), update: vi.fn() },
       address: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), updateMany: vi.fn() },
       wishlist: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), delete: vi.fn() },
-      session: { deleteMany: vi.fn() },
+      session: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn() },
       product: { findUnique: vi.fn() },
     };
 
@@ -104,6 +105,20 @@ describe('userService', () => {
         where: { id: 'user-1' },
         data: { passwordHash: 'new-hash' },
       });
+    });
+
+    it('should revoke every session (D1 and KV) after a password change', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({ id: 'user-1', passwordHash: 'old-hash' });
+      mockPrisma.user.update.mockResolvedValue({ id: 'user-1' });
+      vi.mocked(passwordUtils.comparePassword).mockResolvedValue(true);
+      vi.mocked(passwordUtils.hashPassword).mockResolvedValue('new-hash');
+      mockPrisma.session.findMany.mockResolvedValue([{ id: 'session-1' }, { id: 'session-2' }]);
+
+      await changePassword(mockEnv, 'user-1', 'current-pass', 'new-pass');
+
+      expect(mockPrisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(mockCache.invalidateSession).toHaveBeenCalledWith('session-1');
+      expect(mockCache.invalidateSession).toHaveBeenCalledWith('session-2');
     });
 
     it('should throw for OAuth accounts without password', async () => {

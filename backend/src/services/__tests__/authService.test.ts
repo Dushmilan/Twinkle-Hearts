@@ -3,7 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../../lib/prisma.js');
 vi.mock('../../utils/password.js');
 vi.mock('../../lib/jwt.js');
-vi.mock('../../lib/cache/index.js');
+vi.mock('../../lib/cache/index.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/cache/index.js')>();
+  return { ...actual, getCacheRepository: vi.fn() };
+});
 
 import { getPrisma, getPrismaRepository } from '../../lib/prisma.js';
 import * as passwordUtils from '../../utils/password.js';
@@ -39,6 +42,7 @@ describe('authService', () => {
       session: {
         create: vi.fn(),
         findUnique: vi.fn(),
+        findMany: vi.fn().mockResolvedValue([]),
         delete: vi.fn(),
         deleteMany: vi.fn(),
       },
@@ -265,10 +269,11 @@ describe('authService', () => {
   });
 
   describe('refreshToken', () => {
-    it('should refresh tokens successfully', async () => {
-      vi.mocked(jwtLib.verifyToken).mockResolvedValue({ userId: 'user-1', sessionId: 'session-1' });
+    it('should rotate refresh tokens successfully', async () => {
+      vi.mocked(jwtLib.verifyToken).mockResolvedValue({ userId: 'user-1', sessionId: 'session-1', jti: 'jti-1' });
       mockPrisma.session.findUnique.mockResolvedValue({ userId: 'user-1', expiresAt: new Date(Date.now() + 86400000) });
-      mockPrisma.user.findUnique.mockResolvedValue({ email: 'test@example.com', role: 'CUSTOMER' });
+      mockPrisma.user.findUnique.mockResolvedValue({ email: 'test@example.com', role: 'CUSTOMER', isActive: true });
+      mockCache.get.mockResolvedValue({ jti: 'jti-1' });
       vi.mocked(jwtLib.signAccessToken).mockResolvedValue('new-access-token');
       vi.mocked(jwtLib.signRefreshToken).mockResolvedValue('new-refresh-token');
 
@@ -276,6 +281,31 @@ describe('authService', () => {
 
       expect(result.accessToken).toBe('new-access-token');
       expect(result.refreshToken).toBe('new-refresh-token');
+      expect(mockCache.set).toHaveBeenCalledWith(
+        expect.stringContaining('refresh:jti:session-1'),
+        expect.objectContaining({ jti: expect.any(String) }),
+        expect.any(Number)
+      );
+    });
+
+    it('should revoke the session when a rotated refresh token is replayed', async () => {
+      vi.mocked(jwtLib.verifyToken).mockResolvedValue({ userId: 'user-1', sessionId: 'session-1', jti: 'old-jti' });
+      mockPrisma.session.findUnique.mockResolvedValue({ userId: 'user-1', expiresAt: new Date(Date.now() + 86400000) });
+      mockPrisma.user.findUnique.mockResolvedValue({ email: 'test@example.com', role: 'CUSTOMER', isActive: true });
+      mockCache.get.mockResolvedValue({ jti: 'new-jti' });
+      mockPrisma.session.delete.mockResolvedValue({ id: 'session-1' });
+
+      await expect(refreshToken(mockEnv, 'replayed-token')).rejects.toThrow(UnauthorizedError);
+      expect(mockCache.invalidateSession).toHaveBeenCalledWith('session-1');
+      expect(mockPrisma.session.delete).toHaveBeenCalledWith({ where: { id: 'session-1' } });
+    });
+
+    it('should reject deactivated users', async () => {
+      vi.mocked(jwtLib.verifyToken).mockResolvedValue({ userId: 'user-1', sessionId: 'session-1', jti: 'jti-1' });
+      mockPrisma.session.findUnique.mockResolvedValue({ userId: 'user-1', expiresAt: new Date(Date.now() + 86400000) });
+      mockPrisma.user.findUnique.mockResolvedValue({ email: 'test@example.com', role: 'CUSTOMER', isActive: false });
+
+      await expect(refreshToken(mockEnv, 'valid-refresh-token')).rejects.toThrow(UnauthorizedError);
     });
 
     it('should throw if refresh token is invalid', async () => {
@@ -285,14 +315,14 @@ describe('authService', () => {
     });
 
     it('should throw if session is expired', async () => {
-      vi.mocked(jwtLib.verifyToken).mockResolvedValue({ userId: 'user-1', sessionId: 'session-1' });
+      vi.mocked(jwtLib.verifyToken).mockResolvedValue({ userId: 'user-1', sessionId: 'session-1', jti: 'jti-1' });
       mockPrisma.session.findUnique.mockResolvedValue({ userId: 'user-1', expiresAt: new Date(Date.now() - 86400000) });
 
       await expect(refreshToken(mockEnv, 'expired-session-token')).rejects.toThrow(UnauthorizedError);
     });
 
     it('should throw if user not found', async () => {
-      vi.mocked(jwtLib.verifyToken).mockResolvedValue({ userId: 'missing-user', sessionId: 'session-1' });
+      vi.mocked(jwtLib.verifyToken).mockResolvedValue({ userId: 'missing-user', sessionId: 'session-1', jti: 'jti-1' });
       mockPrisma.session.findUnique.mockResolvedValue({ userId: 'missing-user', expiresAt: new Date(Date.now() + 86400000) });
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
@@ -317,12 +347,15 @@ describe('authService', () => {
   });
 
   describe('logoutAllSessions', () => {
-    it('should delete all sessions for user', async () => {
-      mockPrisma.session.deleteMany.mockResolvedValue({ count: 3 });
+    it('should delete all sessions for user and evict their KV copies', async () => {
+      mockPrisma.session.findMany.mockResolvedValue([{ id: 'session-1' }, { id: 'session-2' }]);
+      mockPrisma.session.deleteMany.mockResolvedValue({ count: 2 });
 
       await logoutAllSessions(mockEnv, 'user-1');
 
       expect(mockPrisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(mockCache.invalidateSession).toHaveBeenCalledWith('session-1');
+      expect(mockCache.invalidateSession).toHaveBeenCalledWith('session-2');
     });
   });
 });

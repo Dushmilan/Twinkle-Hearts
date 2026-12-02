@@ -85,6 +85,17 @@ describe('productService', () => {
       );
     });
 
+    it('should not read or write cache for filtered queries', async () => {
+      mockPrisma.product.findMany.mockResolvedValue([]);
+      mockPrisma.product.count.mockResolvedValue(0);
+
+      await productService.listProducts(mockEnv, { page: 1, limit: 20, search: 'test' });
+      await productService.listProducts(mockEnv, { page: 1, limit: 20, category: 'Cat1' });
+
+      expect(mockCache.get).not.toHaveBeenCalled();
+      expect(mockCache.set).not.toHaveBeenCalled();
+    });
+
     it('should filter by category', async () => {
       mockPrisma.product.findMany.mockResolvedValue([]);
       mockPrisma.product.count.mockResolvedValue(0);
@@ -149,6 +160,7 @@ describe('productService', () => {
       expect(mockPrisma.product.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
+            isActive: true,
             OR: [
               { name: { contains: 'query' } },
               { description: { contains: 'query' } },

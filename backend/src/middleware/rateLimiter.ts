@@ -4,17 +4,28 @@ import type { Env, Variables } from '../types.js';
 
 type RLContext = { Bindings: Env; Variables: Variables };
 
-export async function apiLimiter(c: Context<RLContext>, next: Next) {
-  const ip = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || 'unknown';
-  const key = `ratelimit:api:${ip}`;
+/**
+ * Cloudflare always sets `cf-connecting-ip` on requests that reach a Worker.
+ * `x-forwarded-for` is client-controllable here and must not be trusted, or a
+ * caller can rotate the value to escape its rate-limit bucket.
+ */
+function clientIp(c: Context<RLContext>): string {
+  return c.req.header('cf-connecting-ip') || 'unknown';
+}
 
+function parseCount(value: string | null): number {
+  if (!value) return 0;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+async function increment(c: Context<RLContext>, key: string, max: number, message: string) {
   try {
     const current = await c.env.KV.get(key, 'text');
-    const count = current ? parseInt(current) : 0;
-    const maxRequests = 100;
+    const count = parseCount(current);
 
-    if (count >= maxRequests) {
-      throw new HTTPException(429, { message: 'Too many requests, please try again later' });
+    if (count >= max) {
+      throw new HTTPException(429, { message });
     }
 
     await c.env.KV.put(key, (count + 1).toString(), {
@@ -22,33 +33,18 @@ export async function apiLimiter(c: Context<RLContext>, next: Next) {
     });
   } catch (err) {
     if (err instanceof HTTPException) throw err;
+    // Fail open so a KV outage does not take the API down, but leave a trace.
+    console.error('Rate limit check failed:', err);
   }
+}
 
+export async function apiLimiter(c: Context<RLContext>, next: Next) {
+  await increment(c, `ratelimit:api:${clientIp(c)}`, 100, 'Too many requests, please try again later');
   await next();
 }
 
 export async function orderRateLimit(c: Context<RLContext>, next: Next) {
-  const user = c.get('user');
-  const userId = user?.userId;
-  const ip = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || 'unknown';
-  const identifier = userId || ip;
-  const key = `ratelimit:order:${identifier}`;
-
-  try {
-    const current = await c.env.KV.get(key, 'text');
-    const count = current ? parseInt(current) : 0;
-    const maxOrders = 5;
-
-    if (count >= maxOrders) {
-      throw new HTTPException(429, { message: 'Too many order attempts, please try again later' });
-    }
-
-    await c.env.KV.put(key, (count + 1).toString(), {
-      expirationTtl: 900,
-    });
-  } catch (err) {
-    if (err instanceof HTTPException) throw err;
-  }
-
+  const identifier = c.get('user')?.userId || clientIp(c);
+  await increment(c, `ratelimit:order:${identifier}`, 5, 'Too many order attempts, please try again later');
   await next();
 }

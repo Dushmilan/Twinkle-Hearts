@@ -1,7 +1,7 @@
 import { getPrismaRepository } from '../lib/prisma.js';
 import { hashPassword, comparePassword, validatePasswordStrength } from '../utils/password.js';
 import { signAccessToken, signRefreshToken, verifyToken } from '../lib/jwt.js';
-import { CacheKeys, getCacheRepository } from '../lib/cache/index.js';
+import { CACHE_TTL, CacheKeys, getCacheRepository } from '../lib/cache/index.js';
 import { BadRequestError, ConflictError, UnauthorizedError } from '../middleware/errorHandler.js';
 import type { Env } from '../types.js';
 
@@ -52,13 +52,16 @@ async function createSession(env: Env, user: { id: string; email: string; name: 
     env.JWT_EXPIRES_IN || '7d'
   );
 
+  const jti = crypto.randomUUID();
   const refreshToken = await signRefreshToken(
-    { userId: user.id, sessionId },
+    { userId: user.id, sessionId, jti },
     env.JWT_PRIVATE_KEY,
     env.REFRESH_TOKEN_EXPIRES_IN || '30d'
   );
 
-  await getCacheRepository(env.KV).setSession(sessionId, { userId: user.id });
+  const cache = getCacheRepository(env.KV);
+  await cache.setSession(sessionId, { userId: user.id, role: user.role });
+  await cache.set(CacheKeys.refreshJti(sessionId), { jti }, CACHE_TTL.REFRESH_TOKEN);
 
   return { accessToken, refreshToken, sessionId, user };
 }
@@ -152,6 +155,14 @@ export async function googleOAuth(env: Env, idToken: string): Promise<AuthRespon
 
   const payload: any = await response.json();
 
+  if (env.GOOGLE_CLIENT_ID && payload.aud !== env.GOOGLE_CLIENT_ID) {
+    throw new BadRequestError('Invalid Google ID token audience');
+  }
+
+  if (payload.email_verified === false || payload.email_verified === 'false') {
+    throw new BadRequestError('Google account email is not verified');
+  }
+
   if (!payload.email) {
     throw new BadRequestError('Email not provided by Google');
   }
@@ -191,7 +202,7 @@ export async function googleOAuth(env: Env, idToken: string): Promise<AuthRespon
 
 export async function refreshToken(env: Env, token: string): Promise<{ accessToken: string; refreshToken: string }> {
   const payload = await verifyToken<any>(token, env.JWT_PRIVATE_KEY, env.JWT_PUBLIC_KEY);
-  if (!payload || !payload.userId) {
+  if (!payload || !payload.userId || !payload.sessionId) {
     throw new UnauthorizedError('Invalid refresh token');
   }
 
@@ -207,12 +218,29 @@ export async function refreshToken(env: Env, token: string): Promise<{ accessTok
 
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { email: true, role: true },
+    select: { email: true, role: true, isActive: true },
   });
 
   if (!user) {
     throw new UnauthorizedError('User not found');
   }
+
+  if (!user.isActive) {
+    throw new UnauthorizedError('Account is deactivated');
+  }
+
+  const cache = getCacheRepository(env.KV);
+  const storedJti = await cache.get(CacheKeys.refreshJti(payload.sessionId)) as { jti?: string } | null;
+
+  if (storedJti?.jti && storedJti.jti !== payload.jti) {
+    // A refresh token that was already rotated has been replayed. Revoke the
+    // session so neither the replayed nor the newest token remains usable.
+    await logout(env, payload.sessionId);
+    throw new UnauthorizedError('Refresh token reuse detected');
+  }
+
+  const newJti = crypto.randomUUID();
+  await cache.set(CacheKeys.refreshJti(payload.sessionId), { jti: newJti }, CACHE_TTL.REFRESH_TOKEN);
 
   const newAccessToken = await signAccessToken(
     { userId: payload.userId, email: user.email, role: user.role, sessionId: payload.sessionId },
@@ -221,7 +249,7 @@ export async function refreshToken(env: Env, token: string): Promise<{ accessTok
   );
 
   const newRefreshToken = await signRefreshToken(
-    { userId: payload.userId, sessionId: payload.sessionId },
+    { userId: payload.userId, sessionId: payload.sessionId, jti: newJti },
     env.JWT_PRIVATE_KEY,
     env.REFRESH_TOKEN_EXPIRES_IN || '30d'
   );
@@ -232,12 +260,26 @@ export async function refreshToken(env: Env, token: string): Promise<{ accessTok
 export async function logout(env: Env, sessionId: string): Promise<void> {
   const prisma = getPrismaRepository(env.DB);
   await prisma.session.delete({ where: { id: sessionId } }).catch(() => {});
-  await getCacheRepository(env.KV).invalidateSession(sessionId);
+  const cache = getCacheRepository(env.KV);
+  await cache.invalidateSession(sessionId);
+  await cache.delete(CacheKeys.refreshJti(sessionId));
   console.info(`Session invalidated: ${sessionId}`);
 }
 
 export async function logoutAllSessions(env: Env, userId: string): Promise<void> {
   const prisma = getPrismaRepository(env.DB);
+  const sessions = await prisma.session.findMany({
+    where: { userId },
+    select: { id: true },
+  });
+
   await prisma.session.deleteMany({ where: { userId } });
+
+  const cache = getCacheRepository(env.KV);
+  await Promise.all(sessions.map(async (session) => {
+    await cache.invalidateSession(session.id);
+    await cache.delete(CacheKeys.refreshJti(session.id));
+  }));
+
   console.info(`All sessions invalidated for user: ${userId}`);
 }

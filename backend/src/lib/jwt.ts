@@ -62,7 +62,7 @@ export async function signAccessToken(
 }
 
 export async function signRefreshToken(
-  payload: { userId: string; sessionId: string },
+  payload: { userId: string; sessionId: string; jti: string },
   privateKeyPEM: string,
   expiresIn: string = '30d'
 ): Promise<string> {
@@ -71,6 +71,7 @@ export async function signRefreshToken(
   return new SignJWT({
     userId: payload.userId,
     sessionId: payload.sessionId,
+    jti: payload.jti,
   })
     .setProtectedHeader({ alg: 'RS256' })
     .setIssuedAt()

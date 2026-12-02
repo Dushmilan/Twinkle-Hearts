@@ -59,7 +59,7 @@ describe('authenticate middleware', () => {
       role: 'CUSTOMER',
       sessionId: 'session-1',
     });
-    mockCache.getSession.mockResolvedValue({ userId: 'user-1' });
+    mockCache.getSession.mockResolvedValue({ userId: 'user-1', role: 'CUSTOMER' });
 
     await authenticate(mockContext, nextFn);
 
@@ -72,6 +72,21 @@ describe('authenticate middleware', () => {
     expect(nextFn).toHaveBeenCalled();
   });
 
+  it('should use the session role instead of the JWT role', async () => {
+    vi.mocked(verifyToken).mockResolvedValue({
+      sub: 'user-1',
+      userId: 'user-1',
+      email: 'test@example.com',
+      role: 'ADMIN',
+      sessionId: 'session-1',
+    });
+    mockCache.getSession.mockResolvedValue({ userId: 'user-1', role: 'CUSTOMER' });
+
+    await authenticate(mockContext, nextFn);
+
+    expect(mockContext.set).toHaveBeenCalledWith('user', expect.objectContaining({ role: 'CUSTOMER' }));
+  });
+
   it('should fallback to DB session lookup if cache miss', async () => {
     vi.mocked(verifyToken).mockResolvedValue({
       userId: 'user-1', email: 'test@example.com',
@@ -79,16 +94,35 @@ describe('authenticate middleware', () => {
     });
     mockCache.getSession.mockResolvedValue(null);
 
-    const mockPrisma = { session: { findUnique: vi.fn().mockResolvedValue({ userId: 'user-1', expiresAt: new Date(Date.now() + 86400000) }) } };
+    const mockPrisma = { session: { findUnique: vi.fn().mockResolvedValue({ userId: 'user-1', expiresAt: new Date(Date.now() + 86400000), user: { role: 'CUSTOMER', isActive: true } }) } };
     vi.mocked(getPrismaRepository).mockReturnValue(mockPrisma as any);
 
     await authenticate(mockContext, nextFn);
 
     expect(mockPrisma.session.findUnique).toHaveBeenCalledWith({
       where: { id: 'session-1' },
-      select: { userId: true, expiresAt: true },
+      select: {
+        userId: true,
+        expiresAt: true,
+        user: { select: { role: true, isActive: true } },
+      },
     });
+    expect(mockCache.setSession).toHaveBeenCalledWith('session-1', { userId: 'user-1', role: 'CUSTOMER' });
     expect(nextFn).toHaveBeenCalled();
+  });
+
+  it('should reject a session whose user has been deactivated', async () => {
+    vi.mocked(verifyToken).mockResolvedValue({
+      userId: 'user-1', email: 'test@example.com',
+      role: 'CUSTOMER', sessionId: 'session-1',
+    });
+    mockCache.getSession.mockResolvedValue(null);
+
+    const mockPrisma = { session: { findUnique: vi.fn().mockResolvedValue({ userId: 'user-1', expiresAt: new Date(Date.now() + 86400000), user: { role: 'CUSTOMER', isActive: false } }) } };
+    vi.mocked(getPrismaRepository).mockReturnValue(mockPrisma as any);
+
+    await expect(authenticate(mockContext, nextFn)).rejects.toThrow(UnauthorizedError);
+    expect(nextFn).not.toHaveBeenCalled();
   });
 
   it('should throw if no authorization header', async () => {

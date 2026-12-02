@@ -10,6 +10,7 @@ export const CACHE_TTL = {
   ADMIN_STATS: 5 * 60,
   OTP: 5 * 60,
   RATE_LIMIT: 15 * 60,
+  REFRESH_TOKEN: 30 * 24 * 60 * 60,
 } as const;
 
 export async function cacheGet<T>(kv: KVNamespace, key: string): Promise<T | null> {
@@ -71,4 +72,5 @@ export const CacheKeys = {
   adminStats: () => 'admin:stats',
   otp: (phone: string) => `otp:${phone}`,
   rateLimit: (identifier: string) => `ratelimit:${identifier}`,
+  refreshJti: (sessionId: string) => `refresh:jti:${sessionId}`,
 };
