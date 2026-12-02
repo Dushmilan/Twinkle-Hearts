@@ -1,6 +1,14 @@
 // Shared constants for Twinkle-Hearts
 
-export const WHATSAPP_NUMBER = process.env.WHATSAPP_BUSINESS_NUMBER || '947XXXXXXXX';
+// NOTE: `process` does not exist in browsers or on Workers — read it defensively
+// so importing this module can never throw at module-evaluation time (that
+// whitescreens the whole app in dev, where Vite evaluates every barrel
+// re-export instead of tree-shaking unused ones away like the prod build).
+const ENV_WHATSAPP_NUMBER = (
+  globalThis as { process?: { env?: Record<string, string | undefined> } }
+).process?.env?.WHATSAPP_BUSINESS_NUMBER;
+
+export const WHATSAPP_NUMBER = ENV_WHATSAPP_NUMBER || '947XXXXXXXX';
 
 export const TAX_RATE = 0.18; // 18% VAT
 
