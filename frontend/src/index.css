@@ -404,21 +404,6 @@
   }
 
   /* ============================================
-     STAT CARD
-     ============================================ */
-  .stat-card {
-    @apply card p-6;
-  }
-
-  .stat-value {
-    @apply font-mono text-2xl sm:text-3xl font-bold text-twinkle-rose mb-0.5 tracking-tight;
-  }
-
-  .stat-label {
-    @apply text-sm text-twinkle-ink/60;
-  }
-
-  /* ============================================
      FEATURE ITEM
      ============================================ */
   .feature-icon {
@@ -693,5 +678,26 @@
 
   .font-feature-case {
     font-feature-settings: 'case' on;
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
   }
 }
