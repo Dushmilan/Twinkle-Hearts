@@ -123,6 +123,8 @@ model Order {
 
   status          String   @default("PENDING_WHATSAPP_CONFIRMATION")
 
+  sessionId       String?
+
   priceSnapshot   String   @default("[]")
 
   createdAt     DateTime   @default(now())
@@ -166,4 +168,20 @@ model AdminLog {
   @@index([adminId])
   @@index([action])
   @@index([createdAt])
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  sessionId String
+  userId    String?
+  event     String
+  path      String?
+  productId String?
+  source    String?
+  campaign  String?
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([event, createdAt])
+  @@index([productId, event])
 }

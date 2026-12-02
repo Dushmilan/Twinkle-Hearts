@@ -10,6 +10,7 @@ export interface PrismaRepository {
   wishlist: Prisma.WishlistDelegate;
   orderItem: Prisma.OrderItemDelegate;
   adminLog: Prisma.AdminLogDelegate;
+  analyticsEvent: Prisma.AnalyticsEventDelegate;
   $transaction: <T>(fn: (tx: PrismaRepository) => Promise<T>) => Promise<T>;
 }
 
@@ -23,6 +24,7 @@ function wrapClient(client: PrismaClient): PrismaRepository {
     wishlist: client.wishlist,
     orderItem: client.orderItem,
     adminLog: client.adminLog,
+    analyticsEvent: client.analyticsEvent,
     $transaction: <T>(fn: (tx: PrismaRepository) => Promise<T>) =>
       client.$transaction((tx: any) => fn(wrapClient(tx))),
   };
