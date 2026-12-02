@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { useAuth } from '../../context/AuthContext';
+import { buildWhatsAppLink } from '../../utils/whatsapp';
 import { useState, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from '../../utils/gsap-utils';
@@ -35,10 +36,14 @@ export default function Layout({ children }: LayoutProps) {
   const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const sentinel = document.getElementById('header-scroll-sentinel');
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setScrolled(!entry.isIntersecting),
+      { threshold: 0 },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -85,6 +90,7 @@ export default function Layout({ children }: LayoutProps) {
     <div className="min-h-[100dvh] bg-twinkle-canvas flex flex-col">
       <OfflineBanner />
 
+      <div id="header-scroll-sentinel" aria-hidden="true" className="h-px w-full" />
       <header
         ref={headerRef}
         className={`sticky top-0 z-50 transition-all duration-300 backdrop-blur-md border-b ${scrolled ? 'bg-white/95 shadow-sm border-twinkle-mist/60' : 'bg-white/70 border-twinkle-mist/20'}`}
@@ -98,6 +104,7 @@ export default function Layout({ children }: LayoutProps) {
                   className="text-twinkle-rose group-hover:scale-110 transition-transform duration-300"
                 />
                 <span
+                  aria-hidden="true"
                   className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-twinkle-rose"
                   style={{ animation: 'pulseSoft 2s ease-in-out infinite' }}
                 />
@@ -138,6 +145,8 @@ export default function Layout({ children }: LayoutProps) {
                 <div className="relative">
                   <button
                     onClick={() => setIsMenuOpen(!isMenuOpen)}
+                    aria-expanded={isMenuOpen}
+                    aria-haspopup="menu"
                     className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-twinkle-mist/30 transition-colors"
                   >
                     <div className="w-8 h-8 bg-twinkle-ink/10 rounded-full flex items-center justify-center">
@@ -309,7 +318,7 @@ export default function Layout({ children }: LayoutProps) {
               <h3 className="text-xs font-semibold text-twinkle-ink mb-4 uppercase tracking-widest">Contact</h3>
               <ul className="space-y-2.5 text-sm text-twinkle-ink/60">
                 <li>
-                  <a href="https://wa.me/947XXXXXXXX" target="_blank" rel="noopener noreferrer" className="hover:text-twinkle-rose transition-colors">
+                  <a href={buildWhatsAppLink()} target="_blank" rel="noopener noreferrer" className="hover:text-twinkle-rose transition-colors">
                     WhatsApp
                   </a>
                 </li>
@@ -342,6 +351,7 @@ function NavLink({ to, active, children }: { to: string; active: boolean; childr
   return (
     <Link
       to={to}
+      aria-current={active ? 'page' : undefined}
       className="relative px-3 py-2 text-sm font-medium transition-colors flex items-center gap-1.5"
     >
       {active && (

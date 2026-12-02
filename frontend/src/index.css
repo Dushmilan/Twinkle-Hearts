@@ -93,13 +93,6 @@
   }
 
   /* ============================================
-     CARD LIGHT — Alias for .card (legacy support)
-     ============================================ */
-  .card-light {
-    @apply card;
-  }
-
-  /* ============================================
      SHEET — page section backgrounds
      ============================================ */
   .sheet {
@@ -228,7 +221,7 @@
   }
 
   .badge-teal {
-    @apply bg-twinkle-sage/15 text-twinkle-sage;
+    @apply bg-twinkle-ink/10 text-twinkle-ink;
   }
 
   .badge-gray {
@@ -365,13 +358,6 @@
            text-xs font-body font-semibold uppercase tracking-wider;
   }
 
-  .section-eyebrow-gray {
-    @apply inline-flex items-center gap-2
-           px-3 py-1.5 rounded-full
-           bg-twinkle-mist/40 text-twinkle-ink/60
-           text-xs font-body font-semibold uppercase tracking-wider;
-  }
-
   .section-heading {
     @apply text-3xl sm:text-4xl lg:text-5xl font-display font-semibold tracking-tight text-twinkle-ink;
   }
@@ -401,22 +387,10 @@
   }
 
   /* ============================================
-     FONT DISPLAY UTILITY
-     ============================================ */
-  .font-display {
-    font-family: theme('fontFamily.display');
-  }
-
-  /* ============================================
      TRILINGUAL STACK — Hero script showcase
      ============================================ */
   .trilingual-line {
     @apply block;
-  }
-
-  .trilingual-line-en {
-    font-family: 'Playfair Display', serif;
-    @apply text-twinkle-ink;
   }
 
   .trilingual-line-ta {
@@ -596,25 +570,6 @@
 
   .timeline-step-inactive .timeline-step-dot {
     @apply bg-twinkle-mist/40;
-  }
-
-  /* ============================================
-     REVIEW CARD
-     ============================================ */
-  .review-card {
-    @apply card p-5;
-  }
-
-  .review-stars {
-    @apply flex items-center gap-0.5;
-  }
-
-  .review-star {
-    @apply w-4 h-4 text-twinkle-rose;
-  }
-
-  .review-star-empty {
-    @apply text-twinkle-mist/40;
   }
 
   /* ============================================
