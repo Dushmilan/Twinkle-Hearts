@@ -1,28 +1,25 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AdminRoute } from '../../components/ProtectedRoute';
+import AdminLayout, { AdminPageHeader } from '../../components/Admin/AdminLayout';
 import { api } from '../../api.js';
 import toastService from '../../utils/toast';
 import ImageUpload from '../../components/ImageUpload';
 import { getImageSrc } from '../../utils/images';
+import { formatPrice } from '../../components/UI/Icons';
+import type { AdminProductsResponse } from '@twinkle-hearts/shared';
 
-interface Product {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  productType: 'card' | 'service';
-  images: string[];
-  isActive: boolean;
-  createdAt: string;
-}
+type Product = AdminProductsResponse['data']['products'][number];
 
 function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isCreating, setIsCreating] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   // Track new files to upload and existing images separately
   const [newFiles, setNewFiles] = useState<File[]>([]);
@@ -37,18 +34,19 @@ function AdminProducts() {
     isActive: true,
   });
 
-  // Track if we're editing to preserve existing images
-  const isEditingRef = useRef(false);
-
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    const debounce = setTimeout(() => {
+      fetchProducts();
+    }, 400);
+    return () => clearTimeout(debounce);
+  }, [searchTerm, page]);
 
   const fetchProducts = async () => {
     setIsLoading(true);
     try {
-      const result = await api.admin.products.list({ search: searchTerm || undefined });
-      setProducts((result as any).data?.products || []);
+      const result = await api.admin.products.list({ page, limit: 20, search: searchTerm || undefined });
+      setProducts(result.data?.products || []);
+      setPagination(result.data?.pagination || { page: 1, limit: 20, total: 0, totalPages: 0 });
     } catch (error) {
       toastService.error('Failed to load products');
     } finally {
@@ -102,11 +100,9 @@ function AdminProducts() {
 
       toastService.dismiss(loadingToast);
       toastService.success(editingProduct ? 'Product updated successfully' : 'Product created successfully');
-      
+
       fetchProducts();
-      setIsCreating(false);
-      setEditingProduct(null);
-      resetForm();
+      closeForm();
     } catch (error) {
       toastService.dismiss(loadingToast);
       toastService.error(error instanceof Error ? error.message : 'Failed to save product');
@@ -116,8 +112,11 @@ function AdminProducts() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this product?')) return;
-
+    if (deleteConfirmId !== id) {
+      setDeleteConfirmId(id);
+      return;
+    }
+    setDeleteConfirmId(null);
     const loadingToast = toastService.loading('Deleting product...');
 
     try {
@@ -147,8 +146,7 @@ function AdminProducts() {
     setExistingImages(product.images);
     setNewFiles([]);
     setEditingProduct(product);
-    isEditingRef.current = true;
-    setIsCreating(true);
+    setIsFormOpen(true);
   };
 
   const resetForm = () => {
@@ -161,7 +159,18 @@ function AdminProducts() {
     });
     setExistingImages([]);
     setNewFiles([]);
-    isEditingRef.current = false;
+  };
+
+  const closeForm = () => {
+    setIsFormOpen(false);
+    setEditingProduct(null);
+    resetForm();
+  };
+
+  const openCreate = () => {
+    resetForm();
+    setEditingProduct(null);
+    setIsFormOpen(true);
   };
 
   const handleNewFilesChange = (files: File[]) => {
@@ -172,281 +181,283 @@ function AdminProducts() {
     setExistingImages(images);
   };
 
-  const formatCurrency = (amount: any) => {
-    const num = Number(amount);
-    return `Rs. ${isNaN(num) ? '0.00' : num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const search = (term: string) => {
+    setSearchTerm(term);
+    setPage(1);
   };
 
   return (
-    <div className="min-h-screen bg-twinkle-canvas">
-      {/* Header */}
-      <header className="bg-twinkle-canvas shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold text-twinkle-ink">Product Management</h1>
-              <p className="text-gray-600 mt-1">Create and manage products</p>
-            </div>
-            <div className="flex gap-4">
-              <Link to="/admin" className="text-twinkle-ink hover:text-twinkle-rose font-medium">
-                Back to Dashboard
-              </Link>
+    <AdminLayout>
+      <AdminPageHeader
+        title="Products"
+        subtitle={`${pagination.total} product${pagination.total === 1 ? '' : 's'} in the catalogue.`}
+        actions={
+          <button
+            onClick={() => (isFormOpen ? closeForm() : openCreate())}
+            className="btn-primary inline-flex items-center gap-2"
+          >
+            {isFormOpen ? <X size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+            {isFormOpen ? 'Close' : 'Add Product'}
+          </button>
+        }
+      />
+
+      <div className="card p-4 mb-6">
+        <div className="flex gap-2">
+          <input
+            type="text"
+            placeholder="Search products..."
+            value={searchTerm}
+            onChange={(e) => search(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') fetchProducts();
+            }}
+            aria-label="Search products"
+            className="input-field flex-1"
+          />
+          <button onClick={() => fetchProducts()} className="btn-dark shrink-0">
+            Search
+          </button>
+        </div>
+      </div>
+
+      <div className="sheet overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Type</th>
+                <th>Price</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                [...Array(5)].map((_, i) => (
+                  <tr key={i} className="animate-pulse" aria-hidden="true">
+                    <td><div className="h-10 w-40 bg-twinkle-mist/30 rounded" /></td>
+                    <td><div className="h-4 w-20 bg-twinkle-mist/30 rounded" /></td>
+                    <td><div className="h-4 w-16 bg-twinkle-mist/30 rounded" /></td>
+                    <td><div className="h-5 w-16 bg-twinkle-mist/30 rounded-full" /></td>
+                    <td><div className="h-4 w-24 bg-twinkle-mist/30 rounded" /></td>
+                  </tr>
+                ))
+              ) : products.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center text-twinkle-ink/40">
+                    No products found
+                  </td>
+                </tr>
+              ) : (
+                products.map((product) => (
+                  <tr key={product.id}>
+                    <td>
+                      <div className="flex items-center min-w-0">
+                        {product.images[0] && (
+                          <img
+                            src={getImageSrc(product.images[0])}
+                            alt={product.name}
+                            className="w-10 h-10 rounded-xl object-cover mr-3 shrink-0"
+                          />
+                        )}
+                        <span className="text-sm font-medium text-twinkle-ink truncate">{product.name}</span>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap text-sm text-twinkle-ink/50">
+                      {product.productType === 'service' ? 'Rangoli service' : 'Greeting card'}
+                    </td>
+                    <td className="whitespace-nowrap text-sm font-medium text-twinkle-ink tabular-nums">
+                      {formatPrice(product.price)}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(product)}
+                        title={product.isActive ? 'Active — click to edit' : 'Inactive — click to edit'}
+                        className={`badge ${product.isActive ? 'badge-teal' : 'badge-gray'}`}
+                      >
+                        {product.isActive ? 'Active' : 'Inactive'}
+                      </button>
+                    </td>
+                    <td className="whitespace-nowrap text-sm">
+                      <button
+                        onClick={() => handleEdit(product)}
+                        aria-label={`Edit ${product.name}`}
+                        className="inline-flex items-center gap-1 text-twinkle-ink hover:text-twinkle-rose font-medium mr-4 transition-colors active:scale-95"
+                      >
+                        <Pencil size={14} aria-hidden="true" /> Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(product.id)}
+                        onBlur={() => setDeleteConfirmId(null)}
+                        aria-label={deleteConfirmId === product.id ? `Confirm delete ${product.name}` : `Delete ${product.name}`}
+                        className={`inline-flex items-center gap-1 font-medium transition-colors active:scale-95 ${
+                          deleteConfirmId === product.id
+                            ? 'text-white bg-twinkle-rose px-2.5 py-1 rounded-lg'
+                            : 'text-twinkle-rose hover:underline'
+                        }`}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                        {deleteConfirmId === product.id ? 'Confirm?' : 'Delete'}
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {pagination.totalPages > 1 && (
+          <div className="px-6 py-4 border-t border-twinkle-mist/50 flex justify-between items-center">
+            <p className="text-sm text-twinkle-ink/70 tabular-nums">
+              Showing {((page - 1) * pagination.limit) + 1} to {Math.min(page * pagination.limit, pagination.total)} of {pagination.total} results
+            </p>
+            <div className="flex gap-2">
               <button
-                onClick={() => {
-                  if (isCreating) {
-                    setIsCreating(false);
-                    setEditingProduct(null);
-                    resetForm();
-                  } else {
-                    setIsCreating(true);
-                    resetForm();
-                  }
-                }}
-                className="bg-twinkle-ink text-white px-6 py-3 rounded-lg font-semibold hover:bg-twinkle-ink/90 transition"
+                onClick={() => setPage(page - 1)}
+                disabled={page === 1}
+                className="px-4 py-2 border border-twinkle-mist rounded-lg text-sm font-medium text-twinkle-ink/70 hover:bg-twinkle-sage/20 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
               >
-                {isCreating ? 'Cancel' : '+ Add Product'}
+                Previous
+              </button>
+              <button
+                onClick={() => setPage(page + 1)}
+                disabled={page === pagination.totalPages}
+                className="px-4 py-2 border border-twinkle-mist rounded-lg text-sm font-medium text-twinkle-ink/70 hover:bg-twinkle-sage/20 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+              >
+                Next
               </button>
             </div>
           </div>
-        </div>
-      </header>
+        )}
+      </div>
 
-      {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Create/Edit Form */}
-        {isCreating && (
-          <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 className="text-xl font-semibold mb-4">
-              {editingProduct ? 'Edit Product' : 'Create New Product'}
-            </h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {isFormOpen && (
+        <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={editingProduct ? 'Edit product' : 'Create product'}>
+          <div className="absolute inset-0 bg-twinkle-ink/40" onClick={closeForm} aria-hidden="true" />
+          <div className="absolute inset-y-0 right-0 w-full sm:max-w-lg bg-twinkle-canvas shadow-paper-lg overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="font-display text-xl font-semibold text-twinkle-ink">
+                  {editingProduct ? 'Edit Product' : 'New Product'}
+                </h2>
+                <button
+                  onClick={closeForm}
+                  aria-label="Close product form"
+                  className="p-2 rounded-xl text-twinkle-ink/60 hover:bg-twinkle-sage/20 hover:text-twinkle-ink transition-colors active:scale-95"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-twinkle-ink/70 mb-2">
-                    Product Name
-                  </label>
+                  <label className="label-text" htmlFor="product-name">Product name</label>
                   <input
+                    id="product-name"
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-3 border border-twinkle-mist rounded-lg focus:ring-2 focus:ring-twinkle-rose focus:border-transparent"
+                    className="input-field"
                     disabled={isUploadingImages}
                   />
                 </div>
 
-              </div>
+                <div>
+                  <label className="label-text" htmlFor="product-description">Description</label>
+                  <textarea
+                    id="product-description"
+                    required
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    rows={3}
+                    className="input-field"
+                    disabled={isUploadingImages}
+                  />
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-twinkle-ink/70 mb-2">
-                  Description
-                </label>
-                <textarea
-                  required
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
-                  className="w-full px-4 py-3 border border-twinkle-mist rounded-lg focus:ring-2 focus:ring-twinkle-rose focus:border-transparent"
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="label-text" htmlFor="product-price">Price (LKR)</label>
+                    <input
+                      id="product-price"
+                      type="number"
+                      required
+                      min="0"
+                      step="0.01"
+                      value={formData.price}
+                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                      className="input-field tabular-nums"
+                      disabled={isUploadingImages}
+                    />
+                  </div>
+                  <div>
+                    <label className="label-text" htmlFor="product-type">Type</label>
+                    <select
+                      id="product-type"
+                      required
+                      value={formData.productType}
+                      onChange={(e) => setFormData({ ...formData, productType: e.target.value as 'card' | 'service' })}
+                      className="input-field"
+                      disabled={isUploadingImages}
+                    >
+                      <option value="card">Greeting card</option>
+                      <option value="service">Rangoli service</option>
+                    </select>
+                  </div>
+                </div>
+
+                <ImageUpload
+                  initialImages={existingImages}
+                  onFilesChange={handleNewFilesChange}
+                  onExistingImagesChange={handleExistingImagesChange}
+                  maxImages={5}
+                  multiple={true}
+                  isUploading={isUploadingImages}
                   disabled={isUploadingImages}
                 />
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-twinkle-ink/70 mb-2">
-                    Price (Rs.)
-                  </label>
+                <label className="flex items-center gap-2 text-sm text-twinkle-ink/70 cursor-pointer">
                   <input
-                    type="number"
-                    required
-                    min="0"
-                    step="0.01"
-                    value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    className="w-full px-4 py-3 border border-twinkle-mist rounded-lg focus:ring-2 focus:ring-twinkle-rose focus:border-transparent"
+                    type="checkbox"
+                    id="isActive"
+                    checked={formData.isActive}
+                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                    className="w-4 h-4 accent-twinkle-rose"
                     disabled={isUploadingImages}
                   />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-twinkle-ink/70 mb-2">
-                    Type
-                  </label>
-                  <select
-                    required
-                    value={formData.productType}
-                    onChange={(e) => setFormData({ ...formData, productType: e.target.value as 'card' | 'service' })}
-                    className="w-full px-4 py-3 border border-twinkle-mist rounded-lg focus:ring-2 focus:ring-twinkle-rose focus:border-transparent"
-                    disabled={isUploadingImages}
-                  >
-                    <option value="card">Greeting card</option>
-                    <option value="service">Rangoli service</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Image Upload Component */}
-              <ImageUpload
-                initialImages={existingImages}
-                onFilesChange={handleNewFilesChange}
-                onExistingImagesChange={handleExistingImagesChange}
-                maxImages={5}
-                multiple={true}
-                isUploading={isUploadingImages}
-                disabled={isUploadingImages}
-              />
-
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="isActive"
-                  checked={formData.isActive}
-                  onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                  className="w-4 h-4 text-twinkle-rose border-twinkle-mist rounded focus:ring-twinkle-rose"
-                  disabled={isUploadingImages}
-                />
-                <label htmlFor="isActive" className="ml-2 text-sm text-twinkle-ink/70">
                   Active (visible on store)
                 </label>
-              </div>
 
-              <div className="flex gap-4">
-                <button
-                  type="submit"
-                  disabled={isUploadingImages}
-                  className="bg-twinkle-ink text-white px-6 py-3 rounded-lg font-semibold hover:bg-twinkle-ink/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isUploadingImages 
-                    ? 'Uploading...' 
-                    : (editingProduct ? 'Update' : 'Create') + ' Product'
-                  }
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCreating(false);
-                    setEditingProduct(null);
-                    resetForm();
-                  }}
-                  disabled={isUploadingImages}
-                  className="bg-twinkle-mist/30 text-twinkle-ink/70 px-6 py-3 rounded-lg font-semibold hover:bg-twinkle-mist/50 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* Search */}
-        <div className="bg-white rounded-lg shadow-md p-4 mb-6">
-          <div className="flex gap-4">
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="flex-1 px-4 py-3 border border-twinkle-mist rounded-lg focus:ring-2 focus:ring-twinkle-rose focus:border-transparent"
-            />
-            <button
-              onClick={fetchProducts}
-              className="bg-twinkle-ink text-white px-6 py-3 rounded-lg font-semibold hover:bg-twinkle-ink/90 transition"
-            >
-              Search
-            </button>
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="submit"
+                    disabled={isUploadingImages}
+                    className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isUploadingImages
+                      ? 'Uploading...'
+                      : (editingProduct ? 'Update' : 'Create') + ' Product'
+                    }
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    disabled={isUploadingImages}
+                    className="btn-outline disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
-
-        {/* Products Table */}
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-twinkle-sage/30">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-twinkle-ink/50 uppercase tracking-wider">
-                    Product
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-twinkle-ink/50 uppercase tracking-wider">
-                    Type
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-twinkle-ink/50 uppercase tracking-wider">
-                    Price
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-twinkle-ink/50 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-twinkle-ink/50 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center">
-                      <div className="flex justify-center">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-rose"></div>
-                      </div>
-                    </td>
-                  </tr>
-                ) : products.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-twinkle-ink/40">
-                      No products found
-                    </td>
-                  </tr>
-                ) : (
-                  products.map((product) => (
-                    <tr key={product.id} className="hover:bg-twinkle-sage/20">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center">
-                          {product.images[0] && (
-                            <img
-                              src={getImageSrc(product.images[0])}
-                              alt={product.name}
-                              className="w-10 h-10 rounded object-cover mr-3"
-                            />
-                          )}
-                          <div>
-                            <div className="text-sm font-medium text-gray-900">{product.name}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-twinkle-ink/50">
-                        {product.productType === 'service' ? 'Rangoli service' : 'Greeting card'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                        {formatCurrency(product.price)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                          product.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
-                        }`}>
-                          {product.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <button
-                          onClick={() => handleEdit(product)}
-                          className="text-twinkle-ink hover:text-twinkle-rose font-medium mr-4"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(product.id)}
-                          className="text-red-600 hover:text-red-700 font-medium"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
+      )}
+    </AdminLayout>
   );
 }
 

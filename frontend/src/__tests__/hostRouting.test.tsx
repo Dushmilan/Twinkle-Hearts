@@ -60,7 +60,7 @@ describe('host routing', () => {
     vi.mocked(isAdminHost).mockReturnValue(true);
     renderAt('/');
 
-    expect(await screen.findByText('Admin Dashboard')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
   });
 
   it('does not register shop routes on the admin host', () => {

@@ -1,6 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
+import { Banknote, ClipboardList, Heart, ReceiptText, Users } from 'lucide-react';
 import { AdminRoute } from '../../components/ProtectedRoute';
+import AdminLayout, { AdminPageHeader } from '../../components/Admin/AdminLayout';
+import { funnelLabel, formatAdminDate, statusBadgeClass, statusLabel } from '../../components/Admin/adminHelpers';
+import EmptyState from '../../components/UI/EmptyState';
 import { api } from '../../api.js';
 import { formatPrice } from '../../components/UI/Icons';
 import type { AdminStats, AdminAnalytics } from '@twinkle-hearts/shared';
@@ -22,14 +26,6 @@ const STATUS_ORDER = [
   'DELIVERED',
   'CANCELLED',
 ];
-
-function statusLabel(status: string): string {
-  return status
-    .toLowerCase()
-    .split('_')
-    .map((w) => w[0].toUpperCase() + w.slice(1))
-    .join(' ');
-}
 
 function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -61,206 +57,197 @@ function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="bg-twinkle-canvas min-h-screen">
-        <div className="max-w-6xl mx-auto px-4 py-8">
-          <div className="animate-pulse space-y-6">
-            <div className="h-8 bg-twinkle-mist/20 rounded w-48" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-24 bg-twinkle-mist/20 rounded-xl" />
-              ))}
-            </div>
+      <AdminLayout>
+        <div className="animate-pulse space-y-6" aria-label="Loading dashboard">
+          <div className="h-8 bg-twinkle-mist/20 rounded w-56" />
+          <div className="h-5 bg-twinkle-mist/20 rounded w-72" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-24 bg-twinkle-mist/20 rounded-2xl" />
+            ))}
           </div>
+          <div className="h-48 bg-twinkle-mist/20 rounded-2xl" />
         </div>
-      </div>
+      </AdminLayout>
     );
   }
 
+  const pendingCount = stats?.ordersByStatus?.PENDING_WHATSAPP_CONFIRMATION ?? 0;
+
   return (
-    <div className="bg-twinkle-canvas min-h-screen">
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="font-display text-3xl font-bold text-twinkle-ink mb-1">Admin Dashboard</h1>
-          <p className="text-twinkle-ink/60">Manage your TwinkleHearts store</p>
+    <AdminLayout>
+      <AdminPageHeader
+        title="Dashboard"
+        subtitle="Your store at a glance. Totals below are all-time; charts follow the selected range."
+      />
+
+      {pendingCount > 0 && (
+        <Link
+          to="/admin/orders?status=PENDING_WHATSAPP_CONFIRMATION"
+          className="card p-5 mb-6 flex items-center gap-4 border-l-4 !border-l-twinkle-rose hover:shadow-paper-md transition-all active:scale-[0.99]"
+        >
+          <span className="rounded-xl bg-twinkle-rose/10 p-3 text-twinkle-rose">
+            <ClipboardList size={22} strokeWidth={2} aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block font-semibold text-twinkle-ink">
+              {pendingCount} order{pendingCount > 1 ? 's' : ''} waiting on WhatsApp
+            </span>
+            <span className="block text-sm text-twinkle-ink/60">
+              Open them to confirm with the customer.
+            </span>
+          </span>
+        </Link>
+      )}
+
+      <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-1">At a Glance</h2>
+      <p className="text-xs text-twinkle-ink/50 mb-4">All-time totals</p>
+      {stats && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard title="Total Orders" value={stats.totalOrders} icon={ClipboardList} />
+          <StatCard title="Total Revenue" value={formatPrice(stats.totalRevenue)} icon={Banknote} />
+          <StatCard title="Avg Order Value" value={formatPrice(stats.avgOrderValue)} icon={ReceiptText} />
+          <StatCard title="Total Users" value={stats.totalUsers} icon={Users} />
         </div>
+      )}
 
-        <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <Link to="/admin/products" className="card p-5 hover:shadow-lg transition-all duration-200 group min-h-[44px]">
-            <div className="flex items-center gap-4">
-              <span className="text-2xl">📦</span>
-              <div>
-                <p className="font-semibold text-twinkle-ink group-hover:text-twinkle-rose transition-colors">
-                  Manage Products
-                </p>
-                <p className="text-sm text-twinkle-ink/50">{stats?.totalProducts || '?'} products</p>
-              </div>
-            </div>
-          </Link>
-          <Link to="/admin/orders" className="card p-5 hover:shadow-lg transition-all duration-200 group min-h-[44px]">
-            <div className="flex items-center gap-4">
-              <span className="text-2xl">📋</span>
-              <div>
-                <p className="font-semibold text-twinkle-ink group-hover:text-twinkle-rose transition-colors">
-                  View Orders
-                </p>
-                <p className="text-sm text-twinkle-ink/50">{stats?.totalOrders || '?'} total orders</p>
-              </div>
-            </div>
-          </Link>
-          <Link to="/admin/users" className="card p-5 hover:shadow-lg transition-all duration-200 group min-h-[44px]">
-            <div className="flex items-center gap-4">
-              <span className="text-2xl">👥</span>
-              <div>
-                <p className="font-semibold text-twinkle-ink group-hover:text-twinkle-rose transition-colors">
-                  Manage Users
-                </p>
-                <p className="text-sm text-twinkle-ink/50">{stats?.totalUsers || '?'} users</p>
-              </div>
-            </div>
-          </Link>
+      {analytics && <AcquisitionFunnel analytics={analytics} />}
+
+      {stats && stats.totalOrders === 0 && (
+        <div className="mt-6">
+          <EmptyState
+            icon={ClipboardList}
+            title="No orders yet"
+            description="Revenue, funnel and product stats will appear here after the first order lands."
+          />
         </div>
+      )}
 
-        <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-4">At a Glance</h2>
-        {stats && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard title="Total Orders" value={stats.totalOrders} icon="📬" color="bg-blue-50" />
-            <StatCard title="Total Revenue" value={formatPrice(stats.totalRevenue)} icon="💰" color="bg-emerald-50" />
-            <StatCard title="Avg Order Value" value={formatPrice(stats.avgOrderValue)} icon="🧾" color="bg-amber-50" />
-            <StatCard title="Total Users" value={stats.totalUsers} icon="👤" color="bg-purple-50" />
+      {stats && stats.totalOrders > 0 && (
+        <>
+          <div className="card p-5 mt-6">
+            <div className="flex flex-wrap items-end gap-3 mb-1">
+              <h2 className="font-display text-xl font-semibold text-twinkle-ink mr-auto">
+                Revenue <span className="text-sm font-normal text-twinkle-ink/50">(Asia/Colombo)</span>
+              </h2>
+              <label className="text-xs text-twinkle-ink/50">
+                From{' '}
+                <input
+                  type="date"
+                  value={range.from}
+                  max={range.to}
+                  onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
+                  className="input-field !w-auto !py-1 text-sm"
+                />
+              </label>
+              <label className="text-xs text-twinkle-ink/50">
+                To{' '}
+                <input
+                  type="date"
+                  value={range.to}
+                  min={range.from}
+                  onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
+                  className="input-field !w-auto !py-1 text-sm"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => fetchStats(range.from, range.to)}
+                className="btn-outline !py-1.5 text-sm"
+              >
+                Apply
+              </button>
+            </div>
+            <p className="text-xs text-twinkle-ink/50 mb-4">Selected range</p>
+            <RevenueChart series={stats.revenueSeries} />
           </div>
-        )}
 
-        {analytics && <AcquisitionFunnel analytics={analytics} />}
-
-        {stats && stats.totalOrders === 0 && (
-          <div className="card p-6 mt-6 text-center">
-            <p className="font-medium text-twinkle-ink">No orders yet</p>
-            <p className="text-sm text-twinkle-ink/50 mt-1">
-              Revenue, funnel and product stats will appear here after the first order lands.
-            </p>
-          </div>
-        )}
-
-        {stats && stats.totalOrders > 0 && (
-          <>
-            <div className="card p-5 mt-6">
-              <div className="flex flex-wrap items-end gap-3 mb-4">
-                <h2 className="font-display text-xl font-semibold text-twinkle-ink mr-auto">
-                  Revenue <span className="text-sm font-normal text-twinkle-ink/50">(Asia/Colombo)</span>
-                </h2>
-                <label className="text-xs text-twinkle-ink/50">
-                  From{' '}
-                  <input
-                    type="date"
-                    value={range.from}
-                    max={range.to}
-                    onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
-                    className="input-field !w-auto !py-1 text-sm"
-                  />
-                </label>
-                <label className="text-xs text-twinkle-ink/50">
-                  To{' '}
-                  <input
-                    type="date"
-                    value={range.to}
-                    min={range.from}
-                    onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
-                    className="input-field !w-auto !py-1 text-sm"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => fetchStats(range.from, range.to)}
-                  className="btn-outline !py-1.5 text-sm"
-                >
-                  Apply
-                </button>
-              </div>
-              <RevenueChart series={stats.revenueSeries} />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+            <div className="card p-5">
+              <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-1">Order Funnel</h2>
+              <p className="text-xs text-twinkle-ink/50 mb-4">
+                All-time statuses · Repeat-customer rate: {(stats.repeatCustomerRate * 100).toFixed(1)}%
+              </p>
+              <ul className="space-y-2">
+                {STATUS_ORDER.filter((s) => (stats.ordersByStatus[s] ?? 0) > 0).map((status) => {
+                  const count = stats.ordersByStatus[status];
+                  const share = stats.totalOrders > 0 ? (count / stats.totalOrders) * 100 : 0;
+                  return (
+                    <li key={status}>
+                      <div className="flex justify-between text-sm mb-1">
+                        <span className="text-twinkle-ink/70">{statusLabel(status)}</span>
+                        <span className="font-semibold text-twinkle-ink">{count}</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-twinkle-mist/30 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${status === 'CANCELLED' ? 'bg-twinkle-rose/40' : 'bg-twinkle-sage'}`}
+                          style={{ width: `${Math.max(share, 2)}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
-              <div className="card p-5">
-                <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-1">Order Funnel</h2>
-                <p className="text-xs text-twinkle-ink/50 mb-4">
-                  Repeat-customer rate: {(stats.repeatCustomerRate * 100).toFixed(1)}%
-                </p>
-                <ul className="space-y-2">
-                  {STATUS_ORDER.filter((s) => (stats.ordersByStatus[s] ?? 0) > 0).map((status) => {
-                    const count = stats.ordersByStatus[status];
-                    const share = stats.totalOrders > 0 ? (count / stats.totalOrders) * 100 : 0;
-                    return (
-                      <li key={status}>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span className="text-twinkle-ink/70">{statusLabel(status)}</span>
-                          <span className="font-semibold text-twinkle-ink">{count}</span>
-                        </div>
-                        <div className="h-2 rounded-full bg-twinkle-mist/30 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${status === 'CANCELLED' ? 'bg-red-300' : 'bg-twinkle-sage'}`}
-                            style={{ width: `${Math.max(share, 2)}%` }}
-                          />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-
-              <div className="card p-5">
-                <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-4">Top Products</h2>
-                {stats.topProducts.length === 0 ? (
-                  <p className="text-sm text-twinkle-ink/50">No product sales in range.</p>
-                ) : (
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Product</th>
-                        <th>Units</th>
-                        <th>Revenue</th>
+            <div className="card p-5">
+              <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-1">Top Products</h2>
+              <p className="text-xs text-twinkle-ink/50 mb-4">All-time sales</p>
+              {stats.topProducts.length === 0 ? (
+                <p className="text-sm text-twinkle-ink/50">No product sales yet.</p>
+              ) : (
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Units</th>
+                      <th>Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stats.topProducts.slice(0, 5).map((p) => (
+                      <tr key={p.productId}>
+                        <td className="font-medium text-twinkle-ink">{p.productName}</td>
+                        <td>{p.units}</td>
+                        <td>{formatPrice(p.revenue)}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {stats.topProducts.slice(0, 5).map((p) => (
-                        <tr key={p.productId}>
-                          <td className="font-medium text-twinkle-ink">{p.productName}</td>
-                          <td>{p.units}</td>
-                          <td>{formatPrice(p.revenue)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                {stats.wishlistTop.length > 0 && (
-                  <>
-                    <h3 className="font-semibold text-twinkle-ink mt-5 mb-2 text-sm">
-                      Most wishlisted (no purchase needed)
-                    </h3>
-                    <ul className="space-y-1">
-                      {stats.wishlistTop.slice(0, 5).map((w) => (
-                        <li key={w.productId} className="flex justify-between text-sm">
-                          <span className="text-twinkle-ink/70 truncate pr-2">{w.productName}</span>
-                          <span className="font-medium text-twinkle-ink whitespace-nowrap">♥ {w.saves}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+              {stats.wishlistTop.length > 0 && (
+                <>
+                  <h3 className="font-semibold text-twinkle-ink mt-5 mb-2 text-sm">
+                    Most wishlisted (no purchase needed)
+                  </h3>
+                  <ul className="space-y-1">
+                    {stats.wishlistTop.slice(0, 5).map((w) => (
+                      <li key={w.productId} className="flex justify-between items-center text-sm">
+                        <span className="text-twinkle-ink/70 truncate pr-2">{w.productName}</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-twinkle-ink whitespace-nowrap">
+                          <Heart size={14} strokeWidth={2} aria-hidden="true" /> {w.saves}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
-          </>
-        )}
+          </div>
+        </>
+      )}
 
-        {stats?.recentOrders && stats.recentOrders.length > 0 && (
-          <>
-            <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-4 mt-8">Recent Orders</h2>
-            <div className="sheet overflow-hidden">
+      {stats?.recentOrders && stats.recentOrders.length > 0 && (
+        <>
+          <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-4 mt-8">Recent Orders</h2>
+          <div className="sheet overflow-hidden">
+            <div className="overflow-x-auto">
               <table className="admin-table">
                 <thead>
                   <tr>
                     <th>Order ID</th>
                     <th>Customer</th>
+                    <th>Status</th>
                     <th>Total</th>
                     <th>Date</th>
                     <th></th>
@@ -270,10 +257,15 @@ function AdminDashboard() {
                   {stats.recentOrders.slice(0, 5).map((order) => (
                     <tr key={order.id}>
                       <td className="font-medium text-twinkle-ink">#{order.id.slice(0, 8).toUpperCase()}</td>
-                      <td>{order.user.name}</td>
+                      <td>{order.customerName || order.user.name || order.user.email}</td>
+                      <td>
+                        <span className={`badge ${statusBadgeClass(order.status)}`}>
+                          {statusLabel(order.status)}
+                        </span>
+                      </td>
                       <td>{formatPrice(order.total)}</td>
                       <td className="text-twinkle-ink/50 text-sm">
-                        {new Date(order.createdAt).toLocaleDateString()}
+                        {formatAdminDate(order.createdAt)}
                       </td>
                       <td>
                         <Link to={`/admin/orders/${order.id}`} className="text-twinkle-rose hover:underline text-sm font-medium">
@@ -285,10 +277,10 @@ function AdminDashboard() {
                 </tbody>
               </table>
             </div>
-          </>
-        )}
-      </div>
-    </div>
+          </div>
+        </>
+      )}
+    </AdminLayout>
   );
 }
 
@@ -308,11 +300,12 @@ function AcquisitionFunnel({ analytics }: { analytics: AdminAnalytics }) {
           Acquisition &amp; Funnel
         </h2>
         {analytics.approximate && (
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-twinkle-mist/40 text-twinkle-ink/70">
             Approximate
           </span>
         )}
       </div>
+      <p className="text-xs text-twinkle-ink/50 mb-4">Selected range</p>
       {analytics.approximate && (
         <p className="text-xs text-twinkle-ink/50 mb-4">
           Funnel counts are approximate for this range (over 50,000 sessions — per-step
@@ -330,7 +323,7 @@ function AcquisitionFunnel({ analytics }: { analytics: AdminAnalytics }) {
                 return (
                   <li key={step.event}>
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="text-twinkle-ink/70">{step.event}</span>
+                      <span className="text-twinkle-ink/70">{funnelLabel(step.event)}</span>
                       <span className="font-semibold text-twinkle-ink">{step.sessions}</span>
                     </div>
                     <div className="h-2 rounded-full bg-twinkle-mist/30 overflow-hidden">
@@ -446,16 +439,24 @@ function RevenueChart({ series }: { series: AdminStats['revenueSeries'] }) {
   );
 }
 
-function StatCard({ title, value, icon, color }: { title: string; value: string | number; icon: string; color: string }) {
+function StatCard({
+  title,
+  value,
+  icon: Icon,
+}: {
+  title: string;
+  value: string | number;
+  icon: ComponentType<{ size?: number | string; strokeWidth?: number | string; className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+}) {
   return (
     <div className="card p-5">
       <div className="flex items-center gap-4">
-        <div className={`${color} rounded-xl p-3 text-xl`}>
-          {icon}
+        <div className="rounded-xl bg-twinkle-sage/15 text-twinkle-sage p-3">
+          <Icon size={22} strokeWidth={2} aria-hidden="true" />
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-sm text-twinkle-ink/50">{title}</p>
-          <p className="text-xl font-bold text-twinkle-ink">{value}</p>
+          <p className="text-xl font-bold text-twinkle-ink tabular-nums">{value}</p>
         </div>
       </div>
     </div>

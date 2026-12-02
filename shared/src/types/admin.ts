@@ -26,9 +26,19 @@ export interface AdminStats {
   recentOrders: Array<{
     id: string;
     total: number;
-    user: { name: string; email: string };
+    status: string;
+    customerName: string;
+    user: { name: string | null; email: string };
     createdAt: string;
   }>;
+}
+
+export interface AdminOrderItem {
+  id: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  price: number;
 }
 
 export interface AdminOrdersResponse {
@@ -36,8 +46,11 @@ export interface AdminOrdersResponse {
     orders: Array<{
       id: string;
       total: number;
-      items: Array<unknown>;
-      user: { name: string; email: string };
+      status: string;
+      customerName: string;
+      customerPhone: string;
+      items: AdminOrderItem[];
+      user: { name: string | null; email: string };
       createdAt: string;
     }>;
     pagination: {
@@ -54,6 +67,7 @@ export interface AdminProductsResponse {
     products: Array<{
       id: string;
       name: string;
+      description: string;
       price: number;
       productType: 'card' | 'service';
       isActive: boolean;
@@ -73,11 +87,17 @@ export interface AdminUsersResponse {
   data: {
     users: Array<{
       id: string;
-      name: string;
+      name: string | null;
       email: string;
-      phone: string;
+      phone: string | null;
       role: string;
       createdAt: string;
+      updatedAt: string;
+      _count: {
+        orders: number;
+        addresses: number;
+        wishlist: number;
+      };
     }>;
     pagination: {
       page: number;
@@ -96,18 +116,16 @@ export interface AdminOrderDetailResponse {
     customerPhone: string;
     subtotal: number;
     tax: number;
+    deliveryFee: number;
     total: number;
     status: string;
+    deliverySpeed: string | null;
+    deliveryAddress: string | null;
+    sessionId: string | null;
     priceSnapshot: string;
     createdAt: string;
     updatedAt: string;
-    items: Array<{
-      id: string;
-      productId: string;
-      productName: string;
-      quantity: number;
-      price: number;
-    }>;
+    items: AdminOrderItem[];
     user: {
       id: string;
       name: string | null;

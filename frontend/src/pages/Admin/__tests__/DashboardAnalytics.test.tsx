@@ -93,7 +93,7 @@ describe('DashboardPage Acquisition & Funnel', () => {
     });
     expect(screen.getByText('instagram')).toBeTruthy();
     expect(screen.getByText('Rose Card')).toBeTruthy();
-    expect(screen.getByText('session_start')).toBeTruthy();
+    expect(screen.getByText('Viewed a card')).toBeTruthy();
   });
 
   it('shows empty state when all arrays are empty', async () => {
