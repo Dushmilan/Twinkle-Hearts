@@ -129,7 +129,7 @@ router.get('/orders', async (c) => {
       skip: (page - 1) * limit,
       take: limit,
       orderBy: { createdAt: 'desc' },
-      include: { user: { select: { name: true, email: true } } },
+      include: { items: true, user: { select: { name: true, email: true } } },
     }),
     prisma.order.count({ where }),
   ]);
