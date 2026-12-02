@@ -18,7 +18,7 @@ Manage schema, migrations, seeding, and the Prisma client.
 ## Schema location
 - `backend/prisma/schema.prisma` — single source of truth.
 - Models: User, Session, Address, Wishlist, Product, Order, OrderItem, AdminLog.
-- Monetary values are `Float` (LKR). Order IDs auto-increment. Soft deletes via `isActive`.
+- Monetary values are `Float` (LKR). Order IDs are UUIDs. Soft deletes via `isActive`.
 
 ## Local dev (SQLite)
 ```bash
@@ -34,6 +34,10 @@ npm run db:generate --workspace=backend    # regenerate client (D1 adapter)
 npm run db:migrate:prod --workspace=backend # prisma migrate deploy on D1
 ```
 - D1 SQL mirror lives in `backend/migrations/` — keep in sync with Prisma migrations.
+  Fresh envs start from `0001_baseline` (matches current `schema.prisma`).
+- Pre-baseline live D1 drift is aligned with the manual one-off
+  `backend/prisma/live-align-0002.sql` — read its header (snapshot first),
+  never auto-apply.
 
 ## Prisma client access
 - **Always** go through `getPrisma()` in `backend/src/lib/prisma.ts` (D1 adapter).

@@ -39,7 +39,7 @@ This is a **private commercial project**. All code, documentation, and intellect
 - Service Worker must handle offline queue
 - PWA manifest must be configured
 
-### Backend (Node.js/Express)
+### Backend (Hono on Cloudflare Workers)
 - All routes must be in `/api/*` namespace
 - Middleware chain: rateLimit → auth → validation → handler
 - Never expose raw database errors to client
@@ -47,8 +47,8 @@ This is a **private commercial project**. All code, documentation, and intellect
 - All prices must be validated against database
 
 ### Database
-- Use Prisma ORM with PostgreSQL
-- All monetary values: `Decimal(10, 2)`
+- Use Prisma ORM with SQLite (local) / Cloudflare D1 (prod)
+- All monetary values: `Float` (LKR)
 - Order IDs: UUID
 - Soft deletes where applicable (isActive flag)
 
@@ -80,8 +80,8 @@ This is a **private commercial project**. All code, documentation, and intellect
 
 /backend
   /src
-    /routes         - Express route handlers
-    /middleware     - Express middleware
+    /routes         - Hono route handlers
+    /middleware     - Hono middleware
     /services       - Business logic
     /lib            - Database, config, utilities
     /types          - TypeScript type definitions

@@ -23,7 +23,7 @@ near zero and suits a market where WhatsApp is the dominant communication channe
 
 ```
 1. Cart (frontend Zustand + Dexie) ──sync──▶ POST /api/cart/sync
-2.   backend re-validates price + stock per item (DB is source of truth)
+2.   backend re-validates price per item (DB is source of truth; no stock — removed Sep 2026)
 3. Checkout page ──create──▶ POST /api/orders
 4.   backend re-validates prices, computes subtotal + tax (18%) + total
 5.   order row inserted with status PENDING_WHATSAPP_CONFIRMATION
@@ -80,9 +80,9 @@ extracted from god-node monoliths.
 
 | Term | Definition | File |
 |------|-----------|------|
-| **Order Intake Module** | Facade orchestrating pricing, stock reservation, order creation, WhatsApp formatting | `backend/src/lib/order-intake/order-intake.ts` |
+| **Order Intake Module** | Facade orchestrating pricing, order creation, WhatsApp formatting | `backend/src/lib/order-intake/order-intake.ts` |
 | **Pricing Engine** | Pure function: subtotal + 18% VAT + LKR rounding | `backend/src/lib/order-intake/pricing-engine.ts` |
-| **Stock Reservation** | Atomic check-and-decrement via `updateMany` inside `$transaction` | `backend/src/lib/order-intake/stock-reservation.ts` |
+| **Stock Reservation** | REMOVED Sep 2026 (bb7911d): stock feature deleted site-wide, products always orderable; row kept so nobody re-adds it | ~~`backend/src/lib/order-intake/stock-reservation.ts`~~ (deleted) |
 | **WhatsApp Formatter** | Formats order as WhatsApp message + builds wa.me deep link | `backend/src/lib/order-intake/whatsapp-formatter.ts` |
 | **Cache Repository** | Domain-specific KV operations (session, orders, products, rate-lists) | `backend/src/lib/cache/cache-repository.ts` |
 | **PrismaRepository** | Interface over Prisma delegates (user, product, order, session, address, wishlist) | `backend/src/lib/repositories/prisma-repository.ts` |

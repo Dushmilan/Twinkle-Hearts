@@ -91,7 +91,7 @@ npm run test --workspace=frontend
 - Schema: `backend/prisma/schema.prisma` (User, Session, Address, Wishlist,
   Product, Order, OrderItem, AdminLog).
 - Migrations: `prisma/migrations/` (local) and `backend/migrations/` (D1 prod).
-- Monetary values are `Float` (LKR). Order IDs are auto-increment.
+- Monetary values are `Float` (LKR). Order IDs are UUIDs.
 - Soft deletes via `isActive` flag where applicable.
 
 ## Key Files (entry points)
