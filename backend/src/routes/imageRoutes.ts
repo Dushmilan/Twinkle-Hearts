@@ -9,7 +9,6 @@ const CONTENT_TYPES: Record<string, string> = {
   png: 'image/png',
   gif: 'image/gif',
   webp: 'image/webp',
-  svg: 'image/svg+xml',
 };
 
 router.get('/*', async (c) => {
@@ -17,13 +16,15 @@ router.get('/*', async (c) => {
   if (!path) return c.notFound();
 
   const ext = path.split('.').pop()?.toLowerCase() ?? '';
-  const contentType = CONTENT_TYPES[ext] ?? 'application/octet-stream';
+  const contentType = CONTENT_TYPES[ext];
+  if (!contentType) return c.notFound();
 
   const object = await c.env.R2.get(path);
   if (!object) return c.notFound();
 
   const headers = new Headers();
   headers.set('Content-Type', contentType);
+  headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Cache-Control', 'public, max-age=31536000, immutable');
 
   const etag = object.httpEtag;

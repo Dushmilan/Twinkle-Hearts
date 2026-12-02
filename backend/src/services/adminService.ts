@@ -1,5 +1,6 @@
 import { getPrismaRepository } from '../lib/prisma.js';
 import { CacheKeys, getCacheRepository } from '../lib/cache/index.js';
+import { logoutAllSessions } from './authService.js';
 import { NotFoundError, BadRequestError } from '../middleware/errorHandler.js';
 import { uploadToR2, deleteMultipleFromR2, extractR2Key, isR2Url } from '../lib/images.js';
 import type { Env } from '../types.js';
@@ -129,6 +130,9 @@ export async function updateUserRole(env: Env, id: string, role: string, request
     select: { id: true, name: true, email: true, role: true },
   });
 
+  // Role is cached in the session, so every existing session must be revoked
+  // for the change (especially a demotion) to take effect immediately.
+  await logoutAllSessions(env, id);
   await getCacheRepository(env.KV).delete( CacheKeys.user(id));
   return updatedUser;
 }

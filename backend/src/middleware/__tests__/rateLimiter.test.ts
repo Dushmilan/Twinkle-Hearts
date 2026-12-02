@@ -61,6 +61,22 @@ describe('apiLimiter', () => {
     expect(nextFn).toHaveBeenCalled();
   });
 
+  it('should ignore spoofable x-forwarded-for headers', async () => {
+    mockContext.req.header.mockImplementation((name: string) =>
+      name === 'x-forwarded-for' ? '203.0.113.9' : undefined
+    );
+    mockContext.env.KV.get.mockResolvedValue(null);
+
+    await apiLimiter(mockContext, nextFn);
+
+    expect(mockContext.env.KV.put).toHaveBeenCalledWith(
+      'ratelimit:api:unknown',
+      '1',
+      expect.any(Object)
+    );
+    expect(nextFn).toHaveBeenCalled();
+  });
+
   it('should not block on KV error', async () => {
     mockContext.env.KV.get.mockRejectedValue(new Error('KV unavailable'));
 

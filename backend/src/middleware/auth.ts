@@ -25,24 +25,39 @@ export async function authenticate(c: Context<AuthContext>, next: Next) {
       throw new UnauthorizedError('Invalid token');
     }
 
-    const session = await getCacheRepository(c.env.KV).getSession(payload.sessionId);
+    const cache = getCacheRepository(c.env.KV);
+    const session = await cache.getSession(payload.sessionId);
+    let role = session?.role;
 
-    if (!session) {
+    if (!session || !role) {
       const prisma = getPrismaRepository(c.env.DB);
       const dbSession = await prisma.session.findUnique({
         where: { id: payload.sessionId },
-        select: { userId: true, expiresAt: true },
+        select: {
+          userId: true,
+          expiresAt: true,
+          user: { select: { role: true, isActive: true } },
+        },
       });
 
       if (!dbSession || new Date(dbSession.expiresAt) < new Date()) {
         throw new UnauthorizedError('Session expired');
       }
+
+      if (!dbSession.user.isActive) {
+        throw new UnauthorizedError('Account is deactivated');
+      }
+
+      role = dbSession.user.role;
+      await cache.setSession(payload.sessionId, { userId: dbSession.userId, role });
     }
 
     c.set('user', {
       userId: payload.sub || payload.userId,
       email: payload.email,
-      role: payload.role,
+      // Authorization uses the session role, never the JWT claim, so a role
+      // change or deactivation takes effect without waiting for token expiry.
+      role,
       sessionId: payload.sessionId,
     });
 

@@ -36,17 +36,28 @@ function normalizeProduct<T extends { images: unknown }>(product: T): T {
 
 export const productService = {
   async listProducts(env: Env, params: { page: number; limit: number; search?: string; category?: string; activeOnly?: boolean }) {
-    const { page, limit, search, category, activeOnly } = params;
+    const page = Number.isFinite(params.page) ? Math.max(1, Math.trunc(params.page)) : 1;
+    const limit = Number.isFinite(params.limit) ? Math.min(100, Math.max(1, Math.trunc(params.limit))) : 20;
+    const search = params.search?.slice(0, 100);
+    const category = params.category?.slice(0, 50);
+    const { activeOnly } = params;
     const skip = (page - 1) * limit;
-    const cacheKey = CacheKeys.productsCatalog(page, limit) + (search ? `:s:${search}` : '') + (category ? `:c:${category}` : '');
+
+    // Only unfiltered listings are cacheable. Caching arbitrary search strings
+    // and categories lets an anonymous caller mint unlimited KV keys (and
+    // previously let distinct filters collide on the same cache entry).
+    const cacheable = !search && !category;
+    const cacheKey = CacheKeys.productsCatalog(page, limit);
     const cache = getCacheRepository(env.KV);
 
-    const cached = await cache.get(cacheKey) as { products: any[]; pagination: any } | null;
-    if (cached) {
-      return {
-        ...cached,
-        products: cached.products.map((p: any) => normalizeProduct(p)),
-      };
+    if (cacheable) {
+      const cached = await cache.get(cacheKey) as { products: any[]; pagination: any } | null;
+      if (cached) {
+        return {
+          ...cached,
+          products: cached.products.map((p: any) => normalizeProduct(p)),
+        };
+      }
     }
 
     const prisma = getPrismaRepository(env.DB);
@@ -71,7 +82,9 @@ export const productService = {
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
 
-    await cache.set(cacheKey, result);
+    if (cacheable) {
+      await cache.set(cacheKey, result);
+    }
     return result;
   },
 
@@ -79,12 +92,13 @@ export const productService = {
     const prisma = getPrismaRepository(env.DB);
     const products = await prisma.product.findMany({
       where: {
+        isActive: true,
         OR: [
           { name: { contains: query } },
           { description: { contains: query } },
         ],
       },
-      take: limit,
+      take: Math.min(100, Math.max(1, Math.trunc(limit) || 20)),
       orderBy: { createdAt: 'desc' },
     });
     return products.map((p) => normalizeProduct(p));

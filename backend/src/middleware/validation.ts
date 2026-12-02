@@ -14,7 +14,7 @@ const cartItemSchema = z.object({
 });
 
 export const orderCreationSchema = z.object({
-  items: z.array(cartItemSchema).min(1, 'Cart cannot be empty'),
+  items: z.array(cartItemSchema).min(1, 'Cart cannot be empty').max(50, 'Maximum 50 items per order'),
   customerName: z.string().min(2, 'Name must be at least 2 characters'),
   customerPhone: z.string().regex(/^\+?[0-9]{10,15}$/, 'Phone must be 10-15 digits, optionally prefixed with +'),
 });
@@ -50,7 +50,7 @@ export async function validateCartSync(c: Context<ValContext>, next: Next) {
       throw new BadRequestError('Cart cannot be empty');
     }
 
-    const parsed = z.array(cartItemSchema).parse(items);
+    const parsed = z.array(cartItemSchema).max(100, 'Maximum 100 items per cart').parse(items);
     const prisma = getPrismaRepository(c.env.DB);
 
     const validatedItems = await hydrateCartItems(prisma, parsed);
