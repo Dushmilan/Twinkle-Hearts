@@ -11,6 +11,7 @@ export async function createOrder(
     customerPhone: string;
     deliverySpeed?: string;
     deliveryAddress?: string | null;
+    sessionId?: string | null;
     items: Array<{ productId: string; quantity: number; currentPrice: number; productName: string }>;
   }
 ) {

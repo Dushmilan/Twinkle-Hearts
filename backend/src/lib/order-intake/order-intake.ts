@@ -8,7 +8,7 @@ export async function processOrder(
   env: { TAX_RATE?: string; WHATSAPP_BUSINESS_NUMBER: string },
   input: OrderIntakeInput
 ): Promise<OrderIntakeResult> {
-  const { userId, customerName, customerPhone, deliverySpeed, deliveryAddress, items } = input;
+  const { userId, customerName, customerPhone, deliverySpeed, deliveryAddress, items, sessionId } = input;
 
   const taxRate = parseFloat(env.TAX_RATE || '0.18');
   const pricing = computePricing(items, taxRate, deliverySpeed);
@@ -26,6 +26,7 @@ export async function processOrder(
         total: pricing.total,
         deliverySpeed: deliverySpeed ?? 'standard',
         deliveryAddress: deliveryAddress ?? null,
+        sessionId: sessionId ?? null,
         status: 'PENDING_WHATSAPP_CONFIRMATION',
         items: {
           create: items.map((item) => ({

@@ -19,6 +19,7 @@ export const orderCreationSchema = z.object({
   customerPhone: z.string().regex(/^\+?[0-9]{10,15}$/, 'Phone must be 10-15 digits, optionally prefixed with +'),
   deliverySpeed: z.enum(['standard', 'rush']).optional().default('standard'),
   deliveryAddress: z.string().max(500, 'Delivery address is too long').optional(),
+  sessionId: z.string().uuid().nullish(),
 });
 
 // Strip separators, then drop a domestic trunk-prefix 0 after the country code
@@ -42,6 +43,7 @@ export async function validateOrder(c: Context<ValContext>, next: Next) {
     c.set('customerPhone', normalizePhone(input.customerPhone));
     c.set('deliverySpeed', input.deliverySpeed ?? 'standard');
     c.set('deliveryAddress', input.deliveryAddress ?? null);
+    c.set('sessionId', input.sessionId ?? null);
 
     await next();
   } catch (error) {

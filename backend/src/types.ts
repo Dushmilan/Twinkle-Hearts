@@ -50,5 +50,6 @@ export type Variables = {
   customerPhone: string;
   deliverySpeed: string;
   deliveryAddress: string | null;
+  sessionId: string | null;
   requestId: string;
 };

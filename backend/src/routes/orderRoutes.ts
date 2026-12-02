@@ -91,9 +91,12 @@ async function createOrderWithIdempotency(
   const customerPhone = c.get('customerPhone');
   const deliverySpeed = c.get('deliverySpeed') ?? 'standard';
   const deliveryAddress = c.get('deliveryAddress') ?? null;
+  const sessionId = c.get('sessionId') ?? null;
 
   // Canonical hash over the validated payload: no second body read (validation
   // already consumed the body), and re-serialized retries replay correctly.
+  // sessionId is deliberately excluded: the analytics session is orthogonal to
+  // order identity, so a retry with/without one must not 422.
   const requestHash = hashIdempotencyPayload({ items: validatedItems, customerName, customerPhone, deliverySpeed, deliveryAddress });
   const existing = await getWithReread(store, userId, idempotencyKey);
   if (existing) {
@@ -130,6 +133,7 @@ async function createOrderWithIdempotency(
       customerPhone,
       deliverySpeed,
       deliveryAddress,
+      sessionId,
       items: validatedItems,
     });
 
@@ -203,6 +207,7 @@ router.post('/create', orderRateLimit, validateOrder, async (c) => {
   const customerPhone = c.get('customerPhone');
   const deliverySpeed = c.get('deliverySpeed') ?? 'standard';
   const deliveryAddress = c.get('deliveryAddress') ?? null;
+  const sessionId = c.get('sessionId') ?? null;
 
   const order: CreatedOrder = await createOrder(c.env, {
     userId: user.userId,
@@ -210,6 +215,7 @@ router.post('/create', orderRateLimit, validateOrder, async (c) => {
     customerPhone,
     deliverySpeed,
     deliveryAddress,
+    sessionId,
     items: validatedItems,
   });
 

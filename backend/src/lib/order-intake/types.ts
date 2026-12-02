@@ -20,6 +20,7 @@ export interface OrderIntakeInput {
   customerPhone: string;
   deliverySpeed?: string;
   deliveryAddress?: string | null;
+  sessionId?: string | null;
   items: Array<{
     productId: string;
     quantity: number;
