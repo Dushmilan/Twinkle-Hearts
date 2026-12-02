@@ -186,9 +186,11 @@ export default function LoginPage() {
                   />
                   <span className="text-sm text-twinkle-ink/70">Remember me</span>
                 </label>
+                {!onAdminHost && (
                 <Link to="/forgot-password" className="text-sm text-twinkle-ink hover:text-twinkle-rose font-medium min-h-[44px] flex items-center">
                   Forgot password?
                 </Link>
+                )}
               </div>
 
               <button
@@ -237,12 +239,14 @@ export default function LoginPage() {
               </button>
             </div>
 
+            {!onAdminHost && (
             <p className="mt-8 text-center text-sm text-twinkle-ink/50">
               Don't have an account?{' '}
               <Link to="/register" className="font-medium text-twinkle-ink hover:text-twinkle-rose">
                 Join our family
               </Link>
             </p>
+            )}
             </>
             )}
           </div>

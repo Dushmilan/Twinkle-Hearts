@@ -16,7 +16,8 @@
 ### Admin subdomain (single project, hostname-aware)
 - Same Pages project serves shop and admin: hostnames starting with `admin.`
   (or listed in `VITE_ADMIN_HOSTNAMES`) render the admin-only shell — `/login`
-  becomes admin sign-in (rejects non-ADMIN accounts), `/` goes to `/admin`.
+  becomes admin sign-in (rejects non-ADMIN accounts), `/` goes to `/login`
+  (authenticated admins continue to `/admin`).
 - The shop host has no `/admin/*` routes; visits redirect out to `VITE_ADMIN_URL`.
 - Setup: attach `admin.<domain>` as a custom domain on the same Pages project,
   set `VITE_ADMIN_URL` / `VITE_SHOP_URL` in the Pages dashboard, and add both

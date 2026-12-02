@@ -47,11 +47,19 @@ function ExternalRedirect({ to }: { to: string }) {
 
 function AdminOutboundRedirect() {
   const location = useLocation();
-  return (
-    <ExternalRedirect
-      to={`${getAdminUrl()}${location.pathname}${location.search}`}
-    />
-  );
+  const target = `${getAdminUrl()}${location.pathname}${location.search}`;
+  // Unset or same-origin admin URL would redirect the shop to itself in a
+  // reload loop. Show NotFound so the misconfiguration is visible.
+  let sameOrigin = true;
+  try {
+    sameOrigin =
+      new URL(target, window.location.origin).origin ===
+      window.location.origin;
+  } catch {
+    sameOrigin = true;
+  }
+  if (sameOrigin) return <NotFoundPage />;
+  return <ExternalRedirect to={target} />;
 }
 
 const adminFallback = (

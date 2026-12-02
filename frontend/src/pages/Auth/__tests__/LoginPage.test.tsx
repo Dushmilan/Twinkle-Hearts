@@ -243,4 +243,17 @@ describe('LoginPage', () => {
     expect(screen.getByText('This sign-in is for admins')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
+
+  it('hides register and forgot-password links on the admin host', () => {
+    (isAdminHost as ReturnType<typeof vi.fn>).mockReturnValue(true);
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText('Forgot password?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Join our family')).not.toBeInTheDocument();
+  });
 });

@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
-import { isAdminHost } from '../utils/hostMode';
+import { isAdminHost, getAdminUrl } from '../utils/hostMode';
 import { useAuth } from '../context/AuthContext';
 
 vi.mock('../utils/hostMode', () => ({
   isAdminHost: vi.fn(),
-  getAdminUrl: () => 'https://admin.example.com',
+  getAdminUrl: vi.fn(() => 'https://admin.example.com'),
   getShopUrl: () => 'https://shop.example.com',
 }));
 
@@ -35,6 +35,7 @@ function renderAt(path: string) {
 describe('host routing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getAdminUrl).mockReturnValue('https://admin.example.com');
     vi.mocked(useAuth).mockReturnValue({
       user: { id: 'admin-1', email: 'admin@example.com', role: 'ADMIN' } as never,
       tokens: null,
@@ -68,5 +69,14 @@ describe('host routing', () => {
 
     expect(screen.getByText('Page not found')).toBeInTheDocument();
     expect(screen.queryByText('Browse Our Collection')).not.toBeInTheDocument();
+  });
+
+  it('renders NotFound instead of self-redirecting when the admin URL is not configured', () => {
+    vi.mocked(isAdminHost).mockReturnValue(false);
+    vi.mocked(getAdminUrl).mockReturnValue(window.location.origin);
+    renderAt('/admin');
+
+    expect(screen.getByText('Page not found')).toBeInTheDocument();
+    expect(screen.queryByTestId('external-redirect')).not.toBeInTheDocument();
   });
 });
