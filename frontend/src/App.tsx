@@ -133,7 +133,9 @@ function AdminAppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/" element={<Navigate to="/admin" replace />} />
+      {/* Root goes through /login so non-admins land on the rejection
+          notice instead of looping / <-> /admin via AdminRoute. */}
+      <Route path="/" element={<Navigate to="/login" replace />} />
 
       <Route
         path="/admin"

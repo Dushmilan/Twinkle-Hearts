@@ -14,21 +14,31 @@ vi.mock('../../../store/authStore', () => ({
   },
 }));
 
+vi.mock('../../../utils/hostMode', () => ({
+  isAdminHost: vi.fn(() => false),
+  getAdminUrl: vi.fn(() => 'https://admin.example.com'),
+  getShopUrl: vi.fn(() => 'https://shop.example.com'),
+}));
+
 import { useAuth } from '../../../context/AuthContext';
 import { useAuthStore } from '../../../store/authStore';
+import { isAdminHost } from '../../../utils/hostMode';
 
 describe('LoginPage', () => {
   const mockLogin = vi.fn();
+  const mockLogout = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({
       login: mockLogin,
+      logout: mockLogout,
       isAuthenticated: false,
       isLoading: false,
       user: null,
     });
     (useAuthStore.getState as any).mockReturnValue({ user: null });
+    (isAdminHost as ReturnType<typeof vi.fn>).mockReturnValue(false);
   });
 
   it('should render login form', () => {
@@ -179,5 +189,58 @@ describe('LoginPage', () => {
     );
 
     expect(screen.getByText('Forgot password?')).toBeInTheDocument();
+  });
+
+  it('shows admin sign-in copy on the admin host', () => {
+    (isAdminHost as ReturnType<typeof vi.fn>).mockReturnValue(true);
+
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Admin sign-in')).toBeInTheDocument();
+  });
+
+  it('rejects non-admin accounts on the admin host', async () => {
+    (isAdminHost as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    (useAuthStore.getState as any).mockReturnValue({ user: { role: 'CUSTOMER' } });
+    mockLogin.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    await user.type(screen.getByLabelText('Email Address'), 'shopper@example.com');
+    await user.type(screen.getByLabelText('Password'), 'ShopperP@ss1');
+    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+
+    expect(await screen.findByText('This sign-in is for admins')).toBeInTheDocument();
+    expect(mockLogout).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
+  });
+
+  it('shows a rejection instead of redirecting when already authenticated as non-admin on the admin host', () => {
+    (isAdminHost as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({
+      login: mockLogin,
+      logout: mockLogout,
+      isAuthenticated: true,
+      isLoading: false,
+      user: { role: 'CUSTOMER' },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('This sign-in is for admins')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 });

@@ -4,16 +4,21 @@ import { Heart, Gift, Sparkle } from 'lucide-react';
 import gsap from 'gsap';
 import { useAuth } from '../../context/AuthContext';
 import { useAuthStore } from '../../store/authStore';
+import { isAdminHost } from '../../utils/hostMode';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, isAuthenticated, isLoading, user } = useAuth();
+  const { login, logout, isAuthenticated, isLoading, user } = useAuth();
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
+
+  const onAdminHost = isAdminHost();
+  const showAdminRejection = onAdminHost && isAuthenticated && user?.role !== 'ADMIN';
 
   const from = (location.state as any)?.from?.pathname || '/';
 
@@ -31,7 +36,7 @@ export default function LoginPage() {
   }, []);
 
   if (isLoading) return null;
-  if (isAuthenticated) {
+  if (isAuthenticated && !showAdminRejection) {
     return <Navigate to={user?.role === 'ADMIN' ? '/admin' : '/'} replace />;
   }
 
@@ -53,9 +58,15 @@ export default function LoginPage() {
     e.preventDefault();
     if (!validate()) return;
     setIsSubmitting(true);
+    setFormError(null);
     try {
       await login(formData.email, formData.password);
       const currentUser = useAuthStore.getState().user;
+      if (onAdminHost && currentUser?.role !== 'ADMIN') {
+        await logout();
+        setFormError('This sign-in is for admins');
+        return;
+      }
       navigate(currentUser?.role === 'ADMIN' ? '/admin' : from, { replace: true });
     } catch {
       // Error handled by AuthContext
@@ -117,9 +128,25 @@ export default function LoginPage() {
           <div ref={formRef} className="card rounded-2xl p-8">
             <div className="text-center mb-8">
               <h1 className="font-display text-2xl font-bold text-twinkle-ink">Welcome Back</h1>
-              <p className="text-twinkle-ink/50 mt-1">Sign in to your account</p>
+              <p className="text-twinkle-ink/50 mt-1">{onAdminHost ? 'Admin sign-in' : 'Sign in to your account'}</p>
             </div>
 
+            {showAdminRejection ? (
+              <div className="space-y-5">
+                <p role="alert" className="error-text text-center">
+                  This sign-in is for admins
+                </p>
+                <button type="button" onClick={() => logout()} className="w-full btn-primary py-3 text-base">
+                  Sign out
+                </button>
+              </div>
+            ) : (
+            <>
+            {formError && (
+              <p role="alert" className="error-text text-center mb-5">
+                {formError}
+              </p>
+            )}
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label htmlFor="email" className="label-text">Email Address</label>
@@ -216,6 +243,8 @@ export default function LoginPage() {
                 Join our family
               </Link>
             </p>
+            </>
+            )}
           </div>
         </div>
       </div>

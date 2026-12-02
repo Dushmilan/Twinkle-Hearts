@@ -55,7 +55,7 @@ describe('host routing', () => {
     expect(redirect.getAttribute('href')).toBe('https://admin.example.com/admin');
   });
 
-  it('redirects / to /admin on the admin host', async () => {
+  it('routes / to the admin dashboard on the admin host', async () => {
     vi.mocked(isAdminHost).mockReturnValue(true);
     renderAt('/');
 
