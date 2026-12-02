@@ -98,7 +98,7 @@ type Api = {
     remove: (productId: string) => Promise<void>;
   };
   admin: {
-    stats: () => Promise<ApiEnvelope<AdminStats>>;
+    stats: (params?: { from?: string; to?: string }) => Promise<ApiEnvelope<AdminStats>>;
     orders: (page?: number, limit?: number, status?: string) => Promise<AdminOrdersResponse>;
     orderDetail: (id: string) => Promise<AdminOrderDetailResponse>;
     updateOrderStatus: (id: string, status: string) => Promise<AdminOrderDetailResponse>;
@@ -178,7 +178,13 @@ export const api: Api = {
   },
 
   admin: {
-    stats: () => request('/api/admin/stats', { authenticated: true }),
+    stats: (params?: { from?: string; to?: string }) => {
+      const query = new URLSearchParams();
+      if (params?.from) query.set('from', params.from);
+      if (params?.to) query.set('to', params.to);
+      const qs = query.toString();
+      return request(`/api/admin/stats${qs ? `?${qs}` : ''}`, { authenticated: true });
+    },
     orders: (page = 1, limit = 20, status?: string) => {
       const query = new URLSearchParams();
       query.set('page', String(page));

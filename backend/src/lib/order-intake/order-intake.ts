@@ -8,10 +8,10 @@ export async function processOrder(
   env: { TAX_RATE?: string; WHATSAPP_BUSINESS_NUMBER: string },
   input: OrderIntakeInput
 ): Promise<OrderIntakeResult> {
-  const { userId, customerName, customerPhone, items } = input;
+  const { userId, customerName, customerPhone, deliverySpeed, deliveryAddress, items } = input;
 
   const taxRate = parseFloat(env.TAX_RATE || '0.18');
-  const pricing = computePricing(items, taxRate);
+  const pricing = computePricing(items, taxRate, deliverySpeed);
 
   // Single nested write: Prisma executes order + items atomically in one
   // statement. No interactive $transaction wrapper — Cloudflare D1 rejects it.
@@ -22,7 +22,10 @@ export async function processOrder(
         customerPhone,
         subtotal: pricing.subtotal,
         tax: pricing.tax,
+        deliveryFee: pricing.deliveryFee,
         total: pricing.total,
+        deliverySpeed: deliverySpeed ?? 'standard',
+        deliveryAddress: deliveryAddress ?? null,
         status: 'PENDING_WHATSAPP_CONFIRMATION',
         items: {
           create: items.map((item) => ({

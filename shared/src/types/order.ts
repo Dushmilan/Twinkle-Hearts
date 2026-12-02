@@ -26,6 +26,8 @@ export interface CreateOrderInput {
   }>;
   customerName: string;
   customerPhone: string;
+  deliverySpeed?: 'standard' | 'rush';
+  deliveryAddress?: string;
 }
 
 export interface CreateOrderResponse {
@@ -38,6 +40,7 @@ export interface CreateOrderResponse {
   }>;
   subtotal: number;
   tax: number;
+  deliveryFee: number;
   total: number;
   whatsappDeepLink: string;
   createdAt: string;

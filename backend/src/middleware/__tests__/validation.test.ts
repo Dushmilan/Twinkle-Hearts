@@ -151,7 +151,53 @@ describe('validateOrder middleware', () => {
 
     expect(mockContext.set).toHaveBeenCalledWith('customerName', 'Alice');
     expect(mockContext.set).toHaveBeenCalledWith('customerPhone', '+94123456789');
+    expect(mockContext.set).toHaveBeenCalledWith('deliverySpeed', 'standard');
+    expect(mockContext.set).toHaveBeenCalledWith('deliveryAddress', null);
     expect(nextFn).toHaveBeenCalled();
+  });
+
+  it('should strip the trunk-prefix 0 after the country code', async () => {
+    vi.mocked(hydrateOrderItems).mockResolvedValue([] as any);
+
+    mockContext.req.json.mockResolvedValue({
+      items: [{ productId: 'p1', quantity: 1 }],
+      customerName: 'Alice',
+      customerPhone: '+940771234567',
+    });
+
+    await validateOrder(mockContext, nextFn);
+
+    expect(mockContext.set).toHaveBeenCalledWith('customerPhone', '+94771234567');
+    expect(nextFn).toHaveBeenCalled();
+  });
+
+  it('should forward rush delivery speed and address to context', async () => {
+    vi.mocked(hydrateOrderItems).mockResolvedValue([] as any);
+
+    mockContext.req.json.mockResolvedValue({
+      items: [{ productId: 'p1', quantity: 1 }],
+      customerName: 'Alice',
+      customerPhone: '+94771234567',
+      deliverySpeed: 'rush',
+      deliveryAddress: '123 Main St, Colombo',
+    });
+
+    await validateOrder(mockContext, nextFn);
+
+    expect(mockContext.set).toHaveBeenCalledWith('deliverySpeed', 'rush');
+    expect(mockContext.set).toHaveBeenCalledWith('deliveryAddress', '123 Main St, Colombo');
+    expect(nextFn).toHaveBeenCalled();
+  });
+
+  it('should reject an invalid delivery speed', async () => {
+    mockContext.req.json.mockResolvedValue({
+      items: [{ productId: 'p1', quantity: 1 }],
+      customerName: 'Alice',
+      customerPhone: '+94771234567',
+      deliverySpeed: 'overnight',
+    });
+
+    await expect(validateOrder(mockContext, nextFn)).rejects.toThrow(BadRequestError);
   });
 });
 

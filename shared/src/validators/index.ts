@@ -42,10 +42,14 @@ export const cartItemSchema = z.object({
 });
 
 // Order creation validator
+export const deliverySpeedSchema = z.enum(['standard', 'rush']);
+
 export const orderCreationSchema = z.object({
   items: z.array(cartItemSchema).min(1, 'Cart cannot be empty').max(50, 'Maximum 50 items per order'),
   customerName: nameSchema,
   customerPhone: phoneSchema,
+  deliverySpeed: deliverySpeedSchema.optional().default('standard'),
+  deliveryAddress: z.string().max(500, 'Delivery address is too long').optional(),
 });
 
 // Utility functions
@@ -64,6 +68,17 @@ export function validatePrice(price: number): boolean {
 export function formatPhoneNumber(phone: string): string {
   // Remove all non-digit characters except +
   return phone.replace(/[^\d+]/g, '');
+}
+
+// Normalize a phone number for wa.me links: strip whitespace/separators, then
+// drop a trunk-prefix 0 that follows the country code (e.g. +94 077… → +9477…).
+// A leading 0 after the country code is a domestic trunk prefix and makes the
+// wa.me target wrong; the regex length check still applies upstream.
+export function normalizePhoneForWhatsApp(phone: string): string {
+  const cleaned = formatPhoneNumber(phone);
+  const match = /^(\+\d{1,4})0(\d{6,14})$/.exec(cleaned);
+  if (match) return `${match[1]}${match[2]}`;
+  return cleaned;
 }
 
 export function formatCurrency(amount: number): string {

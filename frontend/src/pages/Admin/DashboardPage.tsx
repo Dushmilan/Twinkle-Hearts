@@ -1,28 +1,56 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminRoute } from '../../components/ProtectedRoute';
 import { api } from '../../api.js';
 import { formatPrice } from '../../components/UI/Icons';
 import type { AdminStats } from '@twinkle-hearts/shared';
 
+function toISODate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+function defaultRange(): { from: string; to: string } {
+  const to = new Date();
+  const from = new Date(to.getTime() - 29 * 24 * 60 * 60 * 1000);
+  return { from: toISODate(from), to: toISODate(to) };
+}
+
+const STATUS_ORDER = [
+  'PENDING_WHATSAPP_CONFIRMATION',
+  'CONFIRMED',
+  'SHIPPED',
+  'DELIVERED',
+  'CANCELLED',
+];
+
+function statusLabel(status: string): string {
+  return status
+    .toLowerCase()
+    .split('_')
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
 function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [range, setRange] = useState(defaultRange);
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  async function fetchStats() {
+  const fetchStats = useCallback(async (from: string, to: string) => {
+    setLoading(true);
     try {
-      const data = await api.admin.stats();
+      const data = await api.admin.stats({ from, to });
       setStats(data.data);
     } catch (err) {
       console.error('Failed to fetch dashboard stats:', err);
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    fetchStats(range.from, range.to);
+  }, []);
 
   if (loading) {
     return (
@@ -88,11 +116,131 @@ function AdminDashboard() {
 
         <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-4">At a Glance</h2>
         {stats && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard title="Total Orders" value={stats.totalOrders} icon="📬" color="bg-blue-50" />
             <StatCard title="Total Revenue" value={formatPrice(stats.totalRevenue)} icon="💰" color="bg-emerald-50" />
+            <StatCard title="Avg Order Value" value={formatPrice(stats.avgOrderValue)} icon="🧾" color="bg-amber-50" />
             <StatCard title="Total Users" value={stats.totalUsers} icon="👤" color="bg-purple-50" />
           </div>
+        )}
+
+        {stats && stats.totalOrders === 0 && (
+          <div className="card p-6 mt-6 text-center">
+            <p className="font-medium text-twinkle-ink">No orders yet</p>
+            <p className="text-sm text-twinkle-ink/50 mt-1">
+              Revenue, funnel and product stats will appear here after the first order lands.
+            </p>
+          </div>
+        )}
+
+        {stats && stats.totalOrders > 0 && (
+          <>
+            <div className="card p-5 mt-6">
+              <div className="flex flex-wrap items-end gap-3 mb-4">
+                <h2 className="font-display text-xl font-semibold text-twinkle-ink mr-auto">
+                  Revenue <span className="text-sm font-normal text-twinkle-ink/50">(Asia/Colombo)</span>
+                </h2>
+                <label className="text-xs text-twinkle-ink/50">
+                  From{' '}
+                  <input
+                    type="date"
+                    value={range.from}
+                    max={range.to}
+                    onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
+                    className="input-field !w-auto !py-1 text-sm"
+                  />
+                </label>
+                <label className="text-xs text-twinkle-ink/50">
+                  To{' '}
+                  <input
+                    type="date"
+                    value={range.to}
+                    min={range.from}
+                    onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
+                    className="input-field !w-auto !py-1 text-sm"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => fetchStats(range.from, range.to)}
+                  className="btn-outline !py-1.5 text-sm"
+                >
+                  Apply
+                </button>
+              </div>
+              <RevenueChart series={stats.revenueSeries} />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+              <div className="card p-5">
+                <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-1">Order Funnel</h2>
+                <p className="text-xs text-twinkle-ink/50 mb-4">
+                  Repeat-customer rate: {(stats.repeatCustomerRate * 100).toFixed(1)}%
+                </p>
+                <ul className="space-y-2">
+                  {STATUS_ORDER.filter((s) => (stats.ordersByStatus[s] ?? 0) > 0).map((status) => {
+                    const count = stats.ordersByStatus[status];
+                    const share = stats.totalOrders > 0 ? (count / stats.totalOrders) * 100 : 0;
+                    return (
+                      <li key={status}>
+                        <div className="flex justify-between text-sm mb-1">
+                          <span className="text-twinkle-ink/70">{statusLabel(status)}</span>
+                          <span className="font-semibold text-twinkle-ink">{count}</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-twinkle-mist/30 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${status === 'CANCELLED' ? 'bg-red-300' : 'bg-twinkle-sage'}`}
+                            style={{ width: `${Math.max(share, 2)}%` }}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <div className="card p-5">
+                <h2 className="font-display text-xl font-semibold text-twinkle-ink mb-4">Top Products</h2>
+                {stats.topProducts.length === 0 ? (
+                  <p className="text-sm text-twinkle-ink/50">No product sales in range.</p>
+                ) : (
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Units</th>
+                        <th>Revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stats.topProducts.slice(0, 5).map((p) => (
+                        <tr key={p.productId}>
+                          <td className="font-medium text-twinkle-ink">{p.productName}</td>
+                          <td>{p.units}</td>
+                          <td>{formatPrice(p.revenue)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {stats.wishlistTop.length > 0 && (
+                  <>
+                    <h3 className="font-semibold text-twinkle-ink mt-5 mb-2 text-sm">
+                      Most wishlisted (no purchase needed)
+                    </h3>
+                    <ul className="space-y-1">
+                      {stats.wishlistTop.slice(0, 5).map((w) => (
+                        <li key={w.productId} className="flex justify-between text-sm">
+                          <span className="text-twinkle-ink/70 truncate pr-2">{w.productName}</span>
+                          <span className="font-medium text-twinkle-ink whitespace-nowrap">♥ {w.saves}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            </div>
+          </>
         )}
 
         {stats?.recentOrders && stats.recentOrders.length > 0 && (
@@ -130,6 +278,32 @@ function AdminDashboard() {
             </div>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+function RevenueChart({ series }: { series: AdminStats['revenueSeries'] }) {
+  const points = series.length > 60 ? series.slice(series.length - 60) : series;
+  const max = Math.max(1, ...points.map((p) => p.revenue));
+  if (points.every((p) => p.revenue === 0 && p.orders === 0)) {
+    return <p className="text-sm text-twinkle-ink/50">No revenue in this range.</p>;
+  }
+  return (
+    <div>
+      <div className="flex items-end gap-[3px] h-32" role="img" aria-label="Daily revenue chart">
+        {points.map((p) => (
+          <div
+            key={p.date}
+            className="flex-1 rounded-t bg-twinkle-rose/70 hover:bg-twinkle-rose min-w-[2px]"
+            style={{ height: `${Math.max((p.revenue / max) * 100, p.orders > 0 ? 4 : 1)}%` }}
+            title={`${p.date}: ${formatPrice(p.revenue)} · ${p.orders} orders · ${p.newUsers} new users`}
+          />
+        ))}
+      </div>
+      <div className="flex justify-between text-xs text-twinkle-ink/40 mt-1">
+        <span>{points[0]?.date}</span>
+        <span>{points[points.length - 1]?.date}</span>
       </div>
     </div>
   );

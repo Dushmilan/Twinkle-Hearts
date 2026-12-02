@@ -9,6 +9,8 @@ export async function createOrder(
     userId: string;
     customerName: string;
     customerPhone: string;
+    deliverySpeed?: string;
+    deliveryAddress?: string | null;
     items: Array<{ productId: string; quantity: number; currentPrice: number; productName: string }>;
   }
 ) {

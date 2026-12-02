@@ -1,10 +1,15 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { HeartIcon } from '../../components/UI/Icons';
+import { HeartIcon, WhatsAppIcon } from '../../components/UI/Icons';
 
 export default function OrderSuccessPage() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const { orderId } = useParams<{ orderId: string }>();
+  // Recovery path: if the checkout popup was blocked, the order still exists —
+  // this link re-opens the pre-filled WhatsApp message.
+  const whatsappDeepLink = (location.state as { whatsappDeepLink?: string } | null)?.whatsappDeepLink;
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -60,10 +65,28 @@ export default function OrderSuccessPage() {
           </div>
         </div>
 
-        <div className="success-cta text-center">
-          <Link to="/" className="btn-primary">
-            Continue Shopping
-          </Link>
+        <div className="success-cta text-center space-y-4">
+          {whatsappDeepLink && (
+            <div>
+              <a
+                href={whatsappDeepLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-whatsapp inline-flex items-center gap-2"
+              >
+                <WhatsAppIcon className="w-5 h-5" />
+                Open WhatsApp to confirm order {orderId ? `#${orderId.slice(0, 8).toUpperCase()}` : ''}
+              </a>
+              <p className="text-xs text-twinkle-ink/50 mt-2">
+                Did not see WhatsApp open? Use this button — your order is already saved.
+              </p>
+            </div>
+          )}
+          <div>
+            <Link to="/" className="btn-primary">
+              Continue Shopping
+            </Link>
+          </div>
         </div>
       </div>
     </div>

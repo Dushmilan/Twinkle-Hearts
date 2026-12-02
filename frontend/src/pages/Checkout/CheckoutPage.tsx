@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { Heart, Truck, Zap, CheckCircle } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { api } from '../../api.js';
+import { normalizePhoneForWhatsApp } from '@twinkle-hearts/shared';
 import { WhatsAppIcon, formatPrice } from '../../components/UI/Icons';
 
 const COUNTRY_CODES = [
@@ -126,8 +127,15 @@ export default function CheckoutPage() {
     setError(null);
     setIsSubmitting(true);
 
+    // Open synchronously inside the click handler: the post-order window.open
+    // used to run after an await, outside the user gesture, so browsers
+    // blocked the WhatsApp tab while the cart was already cleared.
+    const waWindow = window.open('', '_blank');
+
     try {
-      const fullPhone = `${formData.countryCode}${formData.customerPhone.replace(/\s/g, '')}`;
+      const fullPhone = normalizePhoneForWhatsApp(
+        `${formData.countryCode}${formData.customerPhone}`
+      );
 
       const order = await api.orders.create({
         items: items.map((item) => ({
@@ -137,12 +145,19 @@ export default function CheckoutPage() {
         })),
         customerName: formData.customerName,
         customerPhone: fullPhone,
+        deliverySpeed: formData.deliverySpeed,
+        deliveryAddress: formData.address.trim() || undefined,
       });
 
       clearCart();
-      window.open(order.whatsappDeepLink, '_blank');
-      navigate(`/order-success/${order.orderId}`);
+      if (waWindow) {
+        waWindow.location.href = order.whatsappDeepLink;
+      }
+      navigate(`/order-success/${order.orderId}`, {
+        state: { whatsappDeepLink: order.whatsappDeepLink },
+      });
     } catch (err) {
+      waWindow?.close();
       setError(err instanceof Error ? err.message : 'Failed to create order');
     } finally {
       setLoading(false);

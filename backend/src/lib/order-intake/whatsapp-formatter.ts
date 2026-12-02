@@ -2,6 +2,8 @@ interface OrderForMessage {
   id: string;
   customerName: string;
   customerPhone: string;
+  deliverySpeed?: string | null;
+  deliveryAddress?: string | null;
   items: Array<{
     productName: string;
     quantity: number;
@@ -9,6 +11,7 @@ interface OrderForMessage {
   }>;
   subtotal: number;
   tax: number;
+  deliveryFee?: number;
   total: number;
 }
 
@@ -34,21 +37,31 @@ export function formatOrderMessage(order: OrderForMessage): string {
     .map((item, idx) => `${idx + 1}. ${sanitizeLine(item.productName, 120)} x${item.quantity} - ₹${item.price}`)
     .join('\n');
 
+  const deliveryLine =
+    (order.deliveryFee ?? 0) > 0
+      ? `*Delivery (rush):* ₹${order.deliveryFee}`
+      : '*Delivery:* Standard (free)';
+  const addressLine = order.deliveryAddress
+    ? `*Address:* ${sanitizeLine(order.deliveryAddress, 200)}\n`
+    : '';
+
   return [
     '🛒 *NEW ORDER REQUEST*',
     '━━━━━━━━━━━━━━━━━━━━',
     `*Order ID:* ${order.id.slice(0, 8).toUpperCase()}`,
     `*Customer:* ${sanitizeLine(order.customerName, 80)}`,
     `*Phone:* ${sanitizeLine(order.customerPhone, 20)}`,
+    addressLine ? addressLine.trimEnd() : null,
     '━━━━━━━━━━━━━━━━━━━━',
     '*Items:*',
     itemsList,
     '━━━━━━━━━━━━━━━━━━━━',
     `*Subtotal:* ₹${order.subtotal}`,
     `*Tax (18%):* ₹${order.tax}`,
+    deliveryLine,
     `*TOTAL:* ₹${order.total}`,
     '━━━━━━━━━━━━━━━━━━━━',
-  ].join('\n');
+  ].filter((line): line is string => line !== null).join('\n');
 }
 
 export function buildWhatsAppDeepLink(businessNumber: string, message: string): string {

@@ -3,6 +3,26 @@ export interface AdminStats {
   totalRevenue: number;
   totalUsers: number;
   totalProducts: number;
+  avgOrderValue: number;
+  ordersByStatus: Record<string, number>;
+  repeatCustomerRate: number;
+  revenueSeries: Array<{
+    date: string;
+    revenue: number;
+    orders: number;
+    newUsers: number;
+  }>;
+  topProducts: Array<{
+    productId: string;
+    productName: string;
+    units: number;
+    revenue: number;
+  }>;
+  wishlistTop: Array<{
+    productId: string;
+    productName: string;
+    saves: number;
+  }>;
   recentOrders: Array<{
     id: string;
     total: number;

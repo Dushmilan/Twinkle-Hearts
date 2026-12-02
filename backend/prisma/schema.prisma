@@ -115,7 +115,11 @@ model Order {
 
   subtotal        Float
   tax             Float
+  deliveryFee     Float   @default(0)
   total           Float
+
+  deliverySpeed   String  @default("standard")
+  deliveryAddress String?
 
   status          String   @default("PENDING_WHATSAPP_CONFIRMATION")
 

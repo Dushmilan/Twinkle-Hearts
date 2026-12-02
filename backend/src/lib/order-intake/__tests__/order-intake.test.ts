@@ -93,6 +93,31 @@ describe('processOrder', () => {
     expect(result.order.tax).toBe(180);
   });
 
+  it('persists delivery speed, address and fee on the order', async () => {
+    const prisma = createMockPrisma();
+    await processOrder(prisma as any, mockEnv, {
+      ...mockInput,
+      deliverySpeed: 'rush',
+      deliveryAddress: '123 Main St, Colombo',
+    });
+
+    const created = (prisma.order.create as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(created.data.deliverySpeed).toBe('rush');
+    expect(created.data.deliveryAddress).toBe('123 Main St, Colombo');
+    expect(created.data.deliveryFee).toBe(500);
+    expect(created.data.total).toBe(created.data.subtotal + created.data.tax + 500);
+  });
+
+  it('defaults missing delivery fields to standard and no address', async () => {
+    const prisma = createMockPrisma();
+    await processOrder(prisma as any, mockEnv, mockInput);
+
+    const created = (prisma.order.create as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(created.data.deliverySpeed).toBe('standard');
+    expect(created.data.deliveryAddress).toBeNull();
+    expect(created.data.deliveryFee).toBe(0);
+  });
+
   it('should handle multiple items with correct pricing', async () => {
     const multiInput = {
       userId: 'user-1',

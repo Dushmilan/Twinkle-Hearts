@@ -58,7 +58,9 @@ router.post('/products/upload', async (c) => {
 });
 
 router.get('/stats', async (c) => {
-  const stats = await getDashboardStats(c.env);
+  const from = c.req.query('from')?.slice(0, 30);
+  const to = c.req.query('to')?.slice(0, 30);
+  const stats = await getDashboardStats(c.env, { from, to });
   return c.json({ success: true, data: stats });
 });
 

@@ -56,6 +56,24 @@ describe('formatOrderMessage', () => {
     expect(message).toContain('2. Card B');
   });
 
+  it('shows the rush delivery fee and address when present', () => {
+    const message = formatOrderMessage({
+      ...mockOrder,
+      deliveryFee: 500,
+      deliverySpeed: 'rush',
+      deliveryAddress: '123 Main St, Colombo',
+    });
+
+    expect(message).toContain('*Delivery (rush):* ₹500');
+    expect(message).toContain('123 Main St, Colombo');
+  });
+
+  it('shows free standard delivery when no fee is set', () => {
+    const message = formatOrderMessage({ ...mockOrder, deliveryFee: 0 });
+
+    expect(message).toContain('Standard (free)');
+  });
+
   it('should not let customer input forge extra message lines', () => {
     const order = {
       ...mockOrder,

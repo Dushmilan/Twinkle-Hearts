@@ -57,7 +57,7 @@ describe('orderService', () => {
           customerName: 'John Doe',
           customerPhone: '+919876543210',
           subtotal: 5998,
-          tax: 1079.64,
+          tax: 1079.64, deliveryFee: 0,
           total: 7077.64,
           status: 'PENDING_WHATSAPP_CONFIRMATION',
           items: [{ productId: 'prod-1', productName: 'Test Product', quantity: 2, price: 2999 }],
@@ -79,7 +79,7 @@ describe('orderService', () => {
     it('should pass env TAX_RATE to facade', async () => {
       mockEnv.TAX_RATE = '0.05';
       vi.mocked(orderIntake.processOrder).mockResolvedValue({
-        order: { id: 'order-2', subtotal: 1000, tax: 50, total: 1050, status: 'PENDING_WHATSAPP_CONFIRMATION', items: [], createdAt: new Date(), customerName: 'John Doe', customerPhone: '+919876543210' },
+        order: { id: 'order-2', subtotal: 1000, tax: 50, deliveryFee: 0, total: 1050, status: 'PENDING_WHATSAPP_CONFIRMATION', items: [], createdAt: new Date(), customerName: 'John Doe', customerPhone: '+919876543210' },
         whatsappDeepLink: '',
       });
 
@@ -110,7 +110,7 @@ describe('orderService', () => {
       };
 
       vi.mocked(orderIntake.processOrder).mockResolvedValue({
-        order: { id: 'order-3', subtotal: 10996, tax: 1979.28, total: 12975.28, status: 'PENDING_WHATSAPP_CONFIRMATION', items: [], createdAt: new Date(), customerName: 'Jane Smith', customerPhone: '+919876543211' },
+        order: { id: 'order-3', subtotal: 10996, tax: 1979.28, deliveryFee: 0, total: 12975.28, status: 'PENDING_WHATSAPP_CONFIRMATION', items: [], createdAt: new Date(), customerName: 'Jane Smith', customerPhone: '+919876543211' },
         whatsappDeepLink: '',
       });
 
@@ -123,7 +123,7 @@ describe('orderService', () => {
     it('should handle empty TAX_RATE by defaulting to 0.18', async () => {
       mockEnv.TAX_RATE = undefined;
       vi.mocked(orderIntake.processOrder).mockResolvedValue({
-        order: { id: 'order-4', subtotal: 1000, tax: 180, total: 1180, status: 'PENDING_WHATSAPP_CONFIRMATION', items: [], createdAt: new Date(), customerName: 'John Doe', customerPhone: '+919876543210' },
+        order: { id: 'order-4', subtotal: 1000, tax: 180, deliveryFee: 0, total: 1180, status: 'PENDING_WHATSAPP_CONFIRMATION', items: [], createdAt: new Date(), customerName: 'John Doe', customerPhone: '+919876543210' },
         whatsappDeepLink: '',
       });
 

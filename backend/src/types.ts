@@ -48,5 +48,7 @@ export type Variables = {
   validatedItems: ValidatedCartItem[];
   customerName: string;
   customerPhone: string;
+  deliverySpeed: string;
+  deliveryAddress: string | null;
   requestId: string;
 };

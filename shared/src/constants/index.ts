@@ -4,6 +4,11 @@ export const WHATSAPP_NUMBER = process.env.WHATSAPP_BUSINESS_NUMBER || '947XXXXX
 
 export const TAX_RATE = 0.18; // 18% VAT
 
+export const RUSH_DELIVERY_FEE = 500; // LKR, charged when deliverySpeed is 'rush'
+
+export const DELIVERY_SPEEDS = ['standard', 'rush'] as const;
+export type DeliverySpeed = (typeof DELIVERY_SPEEDS)[number];
+
 export const CURRENCY = {
   code: 'LKR',
   symbol: 'Rs.',

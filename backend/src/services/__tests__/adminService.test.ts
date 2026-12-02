@@ -31,10 +31,11 @@ describe('adminService', () => {
     vi.mocked(getCacheRepository).mockReturnValue(mockCache as any);
 
     mockPrisma = {
-      order: { count: vi.fn(), aggregate: vi.fn(), findMany: vi.fn() },
+      order: { count: vi.fn(), aggregate: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() },
       user: { count: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
-      product: { count: vi.fn(), create: vi.fn(), findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
-      orderItem: { findFirst: vi.fn() },
+      product: { count: vi.fn(), create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
+      orderItem: { findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
+      wishlist: { groupBy: vi.fn().mockResolvedValue([]) },
       session: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn() },
     };
 
@@ -54,6 +55,9 @@ describe('adminService', () => {
       mockPrisma.user.count.mockResolvedValue(10);
       mockPrisma.product.count.mockResolvedValue(100);
       mockPrisma.order.findMany.mockResolvedValue([{ id: 'order-1', total: 1000, user: { name: 'Test', email: 'test@example.com' }, createdAt: new Date() }]);
+      mockPrisma.order.groupBy.mockResolvedValue([]);
+      mockPrisma.user.findMany.mockResolvedValue([]);
+      mockPrisma.orderItem.findMany.mockResolvedValue([]);
 
       const stats = await getDashboardStats(mockEnv);
 
@@ -62,6 +66,50 @@ describe('adminService', () => {
       expect(stats.totalUsers).toBe(10);
       expect(stats.totalProducts).toBe(100);
       expect(stats.recentOrders).toHaveLength(1);
+    });
+
+    it('should exclude cancelled orders from revenue and counts', async () => {
+      mockPrisma.order.count.mockResolvedValue(5);
+      mockPrisma.order.aggregate.mockResolvedValue({ _sum: { total: 10000 } });
+      mockPrisma.order.findMany.mockResolvedValue([]);
+      mockPrisma.order.groupBy.mockResolvedValue([
+        { status: 'PENDING_WHATSAPP_CONFIRMATION', _count: { status: 3 } },
+        { status: 'CANCELLED', _count: { status: 2 } },
+      ]);
+      mockPrisma.user.findMany.mockResolvedValue([]);
+      mockPrisma.orderItem.findMany.mockResolvedValue([]);
+
+      const stats = await getDashboardStats(mockEnv);
+
+      expect(mockPrisma.order.count).toHaveBeenCalledWith({ where: { status: { not: 'CANCELLED' } } });
+      expect(mockPrisma.order.aggregate).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { status: { not: 'CANCELLED' } } })
+      );
+      expect(stats.ordersByStatus).toEqual({ PENDING_WHATSAPP_CONFIRMATION: 3, CANCELLED: 2 });
+      expect(stats.avgOrderValue).toBe(2000);
+    });
+
+    it('should rank top products by revenue and compute repeat rate', async () => {
+      mockPrisma.order.count.mockResolvedValue(3);
+      mockPrisma.order.aggregate.mockResolvedValue({ _sum: { total: 4000 } });
+      mockPrisma.order.findMany.mockResolvedValue([]);
+      mockPrisma.order.groupBy
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          { userId: 'u1', _count: { userId: 2 } },
+          { userId: 'u2', _count: { userId: 1 } },
+        ]);
+      mockPrisma.user.findMany.mockResolvedValue([]);
+      mockPrisma.orderItem.findMany.mockResolvedValue([
+        { productId: 'p1', productName: 'Card A', quantity: 2, price: 500 },
+        { productId: 'p2', productName: 'Card B', quantity: 1, price: 3000 },
+      ]);
+
+      const stats = await getDashboardStats(mockEnv);
+
+      expect(stats.topProducts[0].productId).toBe('p2');
+      expect(stats.topProducts[0].revenue).toBe(3000);
+      expect(stats.repeatCustomerRate).toBe(0.5);
     });
   });
 

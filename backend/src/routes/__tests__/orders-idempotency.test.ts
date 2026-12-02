@@ -53,6 +53,8 @@ vi.mock('../../middleware/validation.js', () => ({
       );
       c.set('customerName', (body.customerName as string) ?? 'John Doe');
       c.set('customerPhone', (body.customerPhone as string) ?? '+94771234567');
+      c.set('deliverySpeed', (body.deliverySpeed as string) ?? 'standard');
+      c.set('deliveryAddress', (body.deliveryAddress as string | undefined) ?? null);
       return next();
     },
   ),
@@ -135,6 +137,8 @@ const canonicalHash = (quantity: number): string =>
     ],
     customerName: 'John Doe',
     customerPhone: '+94771234567',
+    deliverySpeed: 'standard',
+    deliveryAddress: null,
   });
 
 describe('order idempotency', () => {

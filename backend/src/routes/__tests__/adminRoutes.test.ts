@@ -46,7 +46,9 @@ describe('Admin Routes (Integration)', () => {
   describe('GET /api/admin/stats', () => {
     it('should return dashboard stats', async () => {
       vi.mocked(adminService.getDashboardStats).mockResolvedValue({
-        totalOrders: 100, totalRevenue: 50000, totalUsers: 50, totalProducts: 200, recentOrders: [],
+        totalOrders: 100, totalRevenue: 50000, totalUsers: 50, totalProducts: 200,
+        avgOrderValue: 500, ordersByStatus: {}, repeatCustomerRate: 0,
+        revenueSeries: [], topProducts: [], wishlistTop: [], recentOrders: [],
       });
 
       const res = await app.fetch(new Request('http://localhost/api/admin/stats'), mockEnv);

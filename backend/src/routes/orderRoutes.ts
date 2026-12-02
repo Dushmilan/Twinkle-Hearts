@@ -89,10 +89,12 @@ async function createOrderWithIdempotency(
   const validatedItems = c.get('validatedItems');
   const customerName = c.get('customerName');
   const customerPhone = c.get('customerPhone');
+  const deliverySpeed = c.get('deliverySpeed') ?? 'standard';
+  const deliveryAddress = c.get('deliveryAddress') ?? null;
 
   // Canonical hash over the validated payload: no second body read (validation
   // already consumed the body), and re-serialized retries replay correctly.
-  const requestHash = hashIdempotencyPayload({ items: validatedItems, customerName, customerPhone });
+  const requestHash = hashIdempotencyPayload({ items: validatedItems, customerName, customerPhone, deliverySpeed, deliveryAddress });
   const existing = await getWithReread(store, userId, idempotencyKey);
   if (existing) {
     if (existing.requestHash !== requestHash) {
@@ -126,6 +128,8 @@ async function createOrderWithIdempotency(
       userId,
       customerName,
       customerPhone,
+      deliverySpeed,
+      deliveryAddress,
       items: validatedItems,
     });
 
@@ -142,6 +146,7 @@ async function createOrderWithIdempotency(
       })),
       subtotal: Number(order.subtotal),
       tax: Number(order.tax),
+      deliveryFee: Number((order as unknown as { deliveryFee?: number }).deliveryFee ?? 0),
       total: Number(order.total),
       whatsappDeepLink,
       createdAt: new Date(order.createdAt).toISOString(),
@@ -196,11 +201,15 @@ router.post('/create', orderRateLimit, validateOrder, async (c) => {
   const validatedItems = c.get('validatedItems');
   const customerName = c.get('customerName');
   const customerPhone = c.get('customerPhone');
+  const deliverySpeed = c.get('deliverySpeed') ?? 'standard';
+  const deliveryAddress = c.get('deliveryAddress') ?? null;
 
   const order: CreatedOrder = await createOrder(c.env, {
     userId: user.userId,
     customerName,
     customerPhone,
+    deliverySpeed,
+    deliveryAddress,
     items: validatedItems,
   });
 
@@ -217,6 +226,7 @@ router.post('/create', orderRateLimit, validateOrder, async (c) => {
     })),
     subtotal: Number(order.subtotal),
     tax: Number(order.tax),
+    deliveryFee: Number((order as unknown as { deliveryFee?: number }).deliveryFee ?? 0),
     total: Number(order.total),
     whatsappDeepLink,
     createdAt: order.createdAt,

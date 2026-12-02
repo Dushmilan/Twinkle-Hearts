@@ -58,6 +58,28 @@ describe('computePricing', () => {
   });
 });
 
+describe('computePricing delivery fee', () => {
+  it('adds the LKR 500 rush fee on top of subtotal + tax', () => {
+    const result = computePricing([{ currentPrice: 1000, quantity: 1 }], 0.18, 'rush');
+
+    expect(result.deliveryFee).toBe(500);
+    expect(result.total).toBe(result.subtotal + result.tax + 500);
+  });
+
+  it('defaults to zero delivery fee for standard or missing speed', () => {
+    expect(computePricing([{ currentPrice: 1000, quantity: 1 }], 0.18).deliveryFee).toBe(0);
+    expect(computePricing([{ currentPrice: 1000, quantity: 1 }], 0.18, 'standard').deliveryFee).toBe(0);
+    expect(computePricing([{ currentPrice: 1000, quantity: 1 }], 0.18).total).toBe(1180);
+  });
+
+  it('does not charge VAT on the delivery fee', () => {
+    const result = computePricing([{ currentPrice: 1000, quantity: 1 }], 0.18, 'rush');
+
+    expect(result.tax).toBe(180);
+    expect(result.total).toBe(1000 + 180 + 500);
+  });
+});
+
 describe('computePricing VAT rounding edges', () => {
   it('applies 18% VAT with exact LKR amounts', () => {
     const result = computePricing(
@@ -101,6 +123,7 @@ describe('computePricing VAT rounding edges', () => {
       subtotal: 0,
       taxRate: 0.18,
       tax: 0,
+      deliveryFee: 0,
       total: 0,
     });
   });

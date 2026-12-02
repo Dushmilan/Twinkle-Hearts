@@ -17,7 +17,17 @@ export const orderCreationSchema = z.object({
   items: z.array(cartItemSchema).min(1, 'Cart cannot be empty').max(50, 'Maximum 50 items per order'),
   customerName: z.string().min(2, 'Name must be at least 2 characters'),
   customerPhone: z.string().regex(/^\+?[0-9]{10,15}$/, 'Phone must be 10-15 digits, optionally prefixed with +'),
+  deliverySpeed: z.enum(['standard', 'rush']).optional().default('standard'),
+  deliveryAddress: z.string().max(500, 'Delivery address is too long').optional(),
 });
+
+// Strip separators, then drop a domestic trunk-prefix 0 after the country code
+// (+94 077… → +9477…). The regex above still bounds the final length.
+function normalizePhone(value: string): string {
+  const cleaned = value.replace(/[^\d+]/g, '');
+  const match = /^(\+\d{1,4})0(\d{6,14})$/.exec(cleaned);
+  return match ? `${match[1]}${match[2]}` : cleaned;
+}
 
 export async function validateOrder(c: Context<ValContext>, next: Next) {
   try {
@@ -29,7 +39,9 @@ export async function validateOrder(c: Context<ValContext>, next: Next) {
 
     c.set('validatedItems', validatedItems);
     c.set('customerName', input.customerName);
-    c.set('customerPhone', input.customerPhone);
+    c.set('customerPhone', normalizePhone(input.customerPhone));
+    c.set('deliverySpeed', input.deliverySpeed ?? 'standard');
+    c.set('deliveryAddress', input.deliveryAddress ?? null);
 
     await next();
   } catch (error) {

@@ -10,6 +10,7 @@ export interface IdempotencyOrderResponse {
   items: IdempotencyOrderItem[];
   subtotal: number;
   tax: number;
+  deliveryFee: number;
   total: number;
   whatsappDeepLink: string;
   createdAt: string;
@@ -86,6 +87,8 @@ export interface IdempotencyRequestPayload {
   items: Array<{ productId: string; quantity: number; currentPrice: number; productName: string; frontendPrice?: number }>;
   customerName: string;
   customerPhone: string;
+  deliverySpeed?: string;
+  deliveryAddress?: string | null;
 }
 
 // Canonical hash over the VALIDATED payload (server-hydrated items + customer

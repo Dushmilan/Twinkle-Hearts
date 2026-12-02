@@ -10,6 +10,7 @@ export interface PricingResult {
   subtotal: number;
   taxRate: number;
   tax: number;
+  deliveryFee: number;
   total: number;
 }
 
@@ -17,6 +18,8 @@ export interface OrderIntakeInput {
   userId: string;
   customerName: string;
   customerPhone: string;
+  deliverySpeed?: string;
+  deliveryAddress?: string | null;
   items: Array<{
     productId: string;
     quantity: number;
@@ -30,6 +33,7 @@ export interface OrderIntakeResult {
     id: string;
     subtotal: number;
     tax: number;
+    deliveryFee: number;
     total: number;
     status: string;
     items: Array<{
