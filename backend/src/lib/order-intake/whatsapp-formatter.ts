@@ -16,6 +16,9 @@ interface OrderForMessage {
 // line/format semantics. Strip control characters, line separators and bidi
 // overrides so customer-supplied values cannot forge or reorder message lines.
 // Zero-width joiners/non-joiners are preserved for Indic scripts.
+// The control-character ranges below are intentional (this is a sanitizer),
+// not accidental — hence the no-control-regex exemption.
+// eslint-disable-next-line no-control-regex
 const UNSAFE_MESSAGE_CHARACTERS = /[\u0000-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069]/g;
 
 function sanitizeLine(value: string, maxLength: number): string {

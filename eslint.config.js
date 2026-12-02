@@ -39,10 +39,11 @@ export default [
       'react-hooks/exhaustive-deps': 'warn',
       
       // TypeScript
+      // Note: type-aware rules (prefer-nullish-coalescing, prefer-optional-chain)
+      // omitted — they require parserOptions.project (project service), which
+      // needs typescript-eslint v8 + ESLint 9. Revisit in that migration.
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/prefer-nullish-coalescing': 'warn',
-      '@typescript-eslint/prefer-optional-chain': 'warn',
       
       // General
       'no-console': ['warn', { allow: ['warn', 'error'] }],
