@@ -62,7 +62,7 @@ CREATE TABLE "Product" (
     "description" TEXT NOT NULL,
     "price" REAL NOT NULL,
     "sku" TEXT,
-    "category" TEXT,
+    "productType" TEXT NOT NULL DEFAULT 'card',
     "images" TEXT NOT NULL DEFAULT '[]',
     "isFeatured" BOOLEAN NOT NULL DEFAULT false,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
@@ -157,7 +157,7 @@ CREATE UNIQUE INDEX "Wishlist_userId_productId_key" ON "Wishlist"("userId", "pro
 CREATE INDEX "Product_name_idx" ON "Product"("name");
 
 -- CreateIndex
-CREATE INDEX "Product_category_idx" ON "Product"("category");
+CREATE INDEX "Product_productType_idx" ON "Product"("productType");
 
 -- CreateIndex
 CREATE INDEX "Product_isFeatured_idx" ON "Product"("isFeatured");
