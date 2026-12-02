@@ -13,6 +13,7 @@ import type {
   ProductDetailResponse,
   ApiEnvelope,
   AdminStats,
+  AdminAnalytics,
   AdminOrdersResponse,
   AdminOrderDetailResponse,
   AdminProductsResponse,
@@ -100,6 +101,7 @@ type Api = {
   };
   admin: {
     stats: (params?: { from?: string; to?: string }) => Promise<ApiEnvelope<AdminStats>>;
+    analytics: (params?: { from?: string; to?: string }) => Promise<ApiEnvelope<AdminAnalytics>>;
     orders: (page?: number, limit?: number, status?: string) => Promise<AdminOrdersResponse>;
     orderDetail: (id: string) => Promise<AdminOrderDetailResponse>;
     updateOrderStatus: (id: string, status: string) => Promise<AdminOrderDetailResponse>;
@@ -207,6 +209,13 @@ export const api: Api = {
       if (params?.to) query.set('to', params.to);
       const qs = query.toString();
       return request(`/api/admin/stats${qs ? `?${qs}` : ''}`, { authenticated: true });
+    },
+    analytics: (params?: { from?: string; to?: string }) => {
+      const query = new URLSearchParams();
+      if (params?.from) query.set('from', params.from);
+      if (params?.to) query.set('to', params.to);
+      const qs = query.toString();
+      return request(`/api/admin/analytics${qs ? `?${qs}` : ''}`, { authenticated: true });
     },
     orders: (page = 1, limit = 20, status?: string) => {
       const query = new URLSearchParams();

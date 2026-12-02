@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AdminRoute } from '../../components/ProtectedRoute';
 import { api } from '../../api.js';
 import { formatPrice } from '../../components/UI/Icons';
-import type { AdminStats } from '@twinkle-hearts/shared';
+import type { AdminStats, AdminAnalytics } from '@twinkle-hearts/shared';
 
 function toISODate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -33,6 +33,7 @@ function statusLabel(status: string): string {
 
 function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState(defaultRange);
 
@@ -43,6 +44,12 @@ function AdminDashboard() {
       setStats(data.data);
     } catch (err) {
       console.error('Failed to fetch dashboard stats:', err);
+    }
+    try {
+      const data = await api.admin.analytics({ from, to });
+      setAnalytics(data.data);
+    } catch (err) {
+      console.error('Failed to fetch dashboard analytics:', err);
     } finally {
       setLoading(false);
     }
@@ -123,6 +130,8 @@ function AdminDashboard() {
             <StatCard title="Total Users" value={stats.totalUsers} icon="👤" color="bg-purple-50" />
           </div>
         )}
+
+        {analytics && <AcquisitionFunnel analytics={analytics} />}
 
         {stats && stats.totalOrders === 0 && (
           <div className="card p-6 mt-6 text-center">
@@ -279,6 +288,134 @@ function AdminDashboard() {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function AcquisitionFunnel({ analytics }: { analytics: AdminAnalytics }) {
+  const isEmpty =
+    analytics.funnel.length === 0 &&
+    analytics.sources.length === 0 &&
+    analytics.products.length === 0 &&
+    analytics.daily.length === 0;
+  const topSessions = analytics.funnel[0]?.sessions ?? 0;
+  const maxDaily = Math.max(1, ...analytics.daily.map((d) => d.sessions));
+
+  return (
+    <div className="card p-5 mt-6">
+      <div className="flex flex-wrap items-center gap-2 mb-1">
+        <h2 className="font-display text-xl font-semibold text-twinkle-ink mr-auto">
+          Acquisition &amp; Funnel
+        </h2>
+        {analytics.approximate && (
+          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+            Approximate
+          </span>
+        )}
+      </div>
+      {analytics.approximate && (
+        <p className="text-xs text-twinkle-ink/50 mb-4">
+          Funnel counts are approximate for this range (over 50,000 sessions — per-step
+          counts used instead of ordered conversion).
+        </p>
+      )}
+      {isEmpty ? (
+        <p className="text-sm text-twinkle-ink/50">No visits in range.</p>
+      ) : (
+        <>
+          {analytics.funnel.length > 0 && (
+            <ul className="space-y-2 mt-3">
+              {analytics.funnel.map((step) => {
+                const share = topSessions > 0 ? (step.sessions / topSessions) * 100 : 0;
+                return (
+                  <li key={step.event}>
+                    <div className="flex justify-between text-sm mb-1">
+                      <span className="text-twinkle-ink/70">{step.event}</span>
+                      <span className="font-semibold text-twinkle-ink">{step.sessions}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-twinkle-mist/30 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-twinkle-sage"
+                        style={{ width: `${Math.max(share, 2)}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {analytics.sources.length > 0 && (
+            <>
+              <h3 className="font-semibold text-twinkle-ink mt-5 mb-2 text-sm">Sources</h3>
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Source</th>
+                    <th>Sessions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {analytics.sources.map((s) => (
+                    <tr key={s.source}>
+                      <td className="font-medium text-twinkle-ink">{s.source}</td>
+                      <td>{s.sessions}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+
+          {analytics.products.length > 0 && (
+            <>
+              <h3 className="font-semibold text-twinkle-ink mt-5 mb-2 text-sm">Product interest</h3>
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Views</th>
+                    <th>Cart</th>
+                    <th>Sold</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {analytics.products.slice(0, 10).map((p) => (
+                    <tr key={p.productId}>
+                      <td className="font-medium text-twinkle-ink">{p.productName}</td>
+                      <td>{p.views}</td>
+                      <td>{p.cartAdds}</td>
+                      <td>{p.unitsSold}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+
+          {analytics.daily.length > 0 && (
+            <>
+              <h3 className="font-semibold text-twinkle-ink mt-5 mb-2 text-sm">Daily sessions</h3>
+              <div>
+                <div className="flex items-end gap-[3px] h-24" role="img" aria-label="Daily sessions chart">
+                  {analytics.daily.map((d) => (
+                    <div
+                      key={d.date}
+                      className="flex-1 rounded-t bg-twinkle-sage/70 hover:bg-twinkle-sage min-w-[2px]"
+                      style={{ height: `${Math.max((d.sessions / maxDaily) * 100, d.sessions > 0 ? 4 : 1)}%` }}
+                      title={`${d.date}: ${d.sessions} sessions · ${d.orders} orders`}
+                    />
+                  ))}
+                </div>
+                <div className="flex justify-between text-xs text-twinkle-ink/40 mt-1">
+                  <span>{analytics.daily[0]?.date}</span>
+                  <span>{analytics.daily[analytics.daily.length - 1]?.date}</span>
+                </div>
+              </div>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

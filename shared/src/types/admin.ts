@@ -123,6 +123,21 @@ export interface UploadResponse {
     urls: string[];
     count: number;
   };
+};
+
+export interface AdminAnalytics {
+  funnel: Array<{ event: string; sessions: number; prevStepSessions?: number }>;
+  sources: Array<{ source: string; sessions: number }>;
+  products: Array<{
+    productId: string;
+    productName: string;
+    views: number;
+    cartAdds: number;
+    wishlistAdds: number;
+    unitsSold: number;
+  }>;
+  daily: Array<{ date: string; sessions: number; orders: number }>;
+  approximate: boolean;
 }
 
 export interface UserOrdersResponse {
