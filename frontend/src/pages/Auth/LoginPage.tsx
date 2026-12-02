@@ -98,18 +98,8 @@ export default function LoginPage() {
             Welcome to TwinkleHearts
           </h2>
           <p className="text-twinkle-ink/60 leading-relaxed mb-6">
-            Send love that arrives. Beautiful greeting cards delivered with care across Sri Lanka — order via WhatsApp for a personal touch.
+            Send love that arrives. Beautiful greeting cards delivered with care across Sri Lanka. Order on WhatsApp for a personal touch.
           </p>
-          <div className="flex items-center justify-center gap-6 text-xs text-twinkle-ink/40">
-            <span className="flex items-center gap-1.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-twinkle-mist" />
-              1,200+ orders
-            </span>
-            <span className="flex items-center gap-1.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-twinkle-mist" />
-              4.9 rating
-            </span>
-          </div>
         </div>
       </div>
 

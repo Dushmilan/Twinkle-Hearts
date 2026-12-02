@@ -274,7 +274,7 @@ export default function ShopPage() {
                     className="w-24 px-3 py-2 border border-twinkle-mist rounded-lg text-sm focus:border-twinkle-rose focus:ring-1 focus:ring-twinkle-rose/15 outline-none"
                     min="0"
                   />
-                  <span className="text-twinkle-ink/40">—</span>
+                  <span className="text-twinkle-ink/40 text-sm">to</span>
                   <input
                     type="number"
                     value={priceMax}

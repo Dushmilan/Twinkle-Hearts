@@ -30,7 +30,7 @@ export default function OrderSuccessPage() {
             Order Placed!
           </h1>
           <p className="success-subtitle text-twinkle-ink/70 text-lg">
-            Your cards are on their way — check WhatsApp to confirm
+            Your cards are on their way. Check WhatsApp to confirm
           </p>
         </div>
 

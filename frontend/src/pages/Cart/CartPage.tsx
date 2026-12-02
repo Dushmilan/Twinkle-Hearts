@@ -50,7 +50,7 @@ export default function CartPage() {
             </div>
             <h3 className="empty-state-title">Your cart is waiting for some love</h3>
             <p className="empty-state-text">
-              Start filling it with beautiful cards — browse our collection and find the perfect one.
+              Start filling it with beautiful cards. Browse our collection and find the perfect one.
             </p>
             <Link to="/shop" className="btn-primary mt-6">
               Browse Cards
@@ -69,7 +69,7 @@ export default function CartPage() {
             Your Selection
           </h1>
           <p className="text-twinkle-ink/70">
-            {items.length} card{items.length !== 1 ? 's' : ''} — pick the perfect ones to send
+            {items.length} card{items.length !== 1 ? 's' : ''}. Pick the perfect ones to send
           </p>
         </div>
 

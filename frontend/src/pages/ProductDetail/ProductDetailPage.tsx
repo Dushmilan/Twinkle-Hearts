@@ -5,6 +5,7 @@ import { Heart, ShoppingCart } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { api } from '../../api.js';
 import { getImageSrc } from '../../utils/images';
+import { buildWhatsAppLink } from '../../utils/whatsapp';
 import type { Product, ProductListItem } from '@twinkle-hearts/shared';
 import { WhatsAppIcon, formatPrice, CATEGORY_MAP, CATEGORY_BADGE } from '../../components/UI/Icons';
 import ProductCard from '../../components/UI/ProductCard';
@@ -299,7 +300,7 @@ export default function ProductDetailPage() {
 
             <div className="product-info-item">
               <a
-                href="https://wa.me/947XXXXXXXX?text=Hi!%20I%20have%20a%20question%20about%20this%20card."
+                href={buildWhatsAppLink('Hi! I have a question about this card.')}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-ghost w-full justify-center mt-3 text-twinkle-ink/50"
@@ -313,7 +314,7 @@ export default function ProductDetailPage() {
               <dl className="space-y-4 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-twinkle-ink/50">Category</dt>
-                  <dd className="font-medium text-twinkle-ink/70 capitalize">{product.category || '—'}</dd>
+                  <dd className="font-medium text-twinkle-ink/70 capitalize">{product.category || 'General'}</dd>
                 </div>
                 {isRangoli ? (
                   <div className="flex justify-between">
